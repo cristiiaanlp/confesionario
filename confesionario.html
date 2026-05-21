@@ -1,0 +1,3034 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0014">
+<title>Confesionario — el juego antes de la fiesta</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #fff;
+    background: #0a0014;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  .bg-orbs {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-color: #0a0014;
+    background-image: url('assets/background.png');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    transition: filter 1.5s ease;
+    animation: bgPan 50s ease-in-out infinite alternate;
+  }
+  .bg-orbs::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 0, 20, .35) 0%, rgba(10, 0, 20, .15) 40%, rgba(10, 0, 20, .55) 100%);
+    pointer-events: none;
+  }
+  @keyframes bgPan {
+    from { background-position: 45% 50%; }
+    to { background-position: 55% 50%; }
+  }
+  .orb { display: none; }
+  body.intensity-medio .bg-orbs { filter: saturate(1.15) brightness(1.05); }
+  body.intensity-picante .bg-orbs { filter: saturate(1.4) brightness(1.1) hue-rotate(-8deg); }
+  #app { z-index: 1; position: relative; }
+  #app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn .35s ease;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  @keyframes glow {
+    0%, 100% { text-shadow: 0 0 20px rgba(255, 46, 154, .6), 0 0 40px rgba(255, 46, 154, .3); }
+    50% { text-shadow: 0 0 30px rgba(255, 46, 154, .9), 0 0 60px rgba(255, 46, 154, .5); }
+  }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  @keyframes rotateBg {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  h1 { font-size: 56px; font-weight: 900; letter-spacing: -2px; line-height: .95; }
+  h2 { font-size: 32px; font-weight: 800; letter-spacing: -1px; line-height: 1.05; }
+  h3 { font-size: 22px; font-weight: 700; }
+  p { font-size: 17px; line-height: 1.45; opacity: .85; }
+  small { font-size: 13px; opacity: .6; letter-spacing: .5px; text-transform: uppercase; font-weight: 600; }
+
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; gap: 18px; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .grow { flex: 1; }
+  .spacer { flex: 1; }
+
+  .title-confesionario {
+    font-size: clamp(48px, 13vw, 78px);
+    font-weight: 900;
+    letter-spacing: -3px;
+    background: linear-gradient(135deg, #ff2e9a 0%, #ff6b35 50%, #ffd23f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: glow 3s ease-in-out infinite;
+    line-height: .9;
+  }
+  .subtitle {
+    font-size: 15px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: .7;
+    font-weight: 600;
+  }
+
+  button {
+    font: inherit;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    background: none;
+  }
+  .btn {
+    background: linear-gradient(135deg, #ff2e9a 0%, #c91c75 100%);
+    color: #fff;
+    padding: 20px 24px;
+    border-radius: 18px;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: .3px;
+    width: 100%;
+    box-shadow: 0 8px 24px rgba(255, 46, 154, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
+    transition: transform .12s ease, box-shadow .12s ease, opacity .2s ease;
+  }
+  .btn:active { transform: scale(.97); box-shadow: 0 4px 12px rgba(255, 46, 154, .35); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn.ghost {
+    background: rgba(255, 255, 255, .06);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .15);
+  }
+  .btn.cyan { background: linear-gradient(135deg, #00e8ff 0%, #0098c9 100%); color: #06121a; box-shadow: 0 8px 24px rgba(0, 232, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .4); }
+  .btn.lime { background: linear-gradient(135deg, #c8ff00 0%, #8bc900 100%); color: #1a2200; box-shadow: 0 8px 24px rgba(200, 255, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .4); }
+  .btn.dark { background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .12); }
+  .btn.huge { padding: 28px 24px; font-size: 24px; }
+  .btn.small { padding: 12px 18px; font-size: 15px; border-radius: 12px; }
+
+  input[type="text"], textarea {
+    font: inherit;
+    width: 100%;
+    background: rgba(0, 0, 0, .35);
+    border: 1.5px solid rgba(255, 255, 255, .12);
+    border-radius: 14px;
+    padding: 16px 18px;
+    color: #fff;
+    font-size: 17px;
+    outline: none;
+    transition: border-color .2s ease, background .2s ease;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: #ff2e9a;
+    background: rgba(0, 0, 0, .5);
+  }
+  textarea {
+    resize: none;
+    min-height: 140px;
+    line-height: 1.4;
+    font-size: 18px;
+  }
+  ::placeholder { color: rgba(255, 255, 255, .35); }
+
+  .player-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, .06);
+    padding: 10px 14px 10px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    animation: pop .3s ease;
+  }
+  .player-pill .avatar { width: 32px; height: 32px; font-size: 14px; }
+  .player-pill .x { opacity: .4; padding: 4px 8px; font-size: 18px; line-height: 1; }
+  .player-pill .x:active { opacity: 1; }
+
+  .avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 22px;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+  .avatar.xl { width: 120px; height: 120px; font-size: 48px; }
+  .avatar.lg { width: 80px; height: 80px; font-size: 32px; }
+
+  .vote-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    background: rgba(255, 255, 255, .05);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .08);
+    transition: transform .12s ease, background .15s ease;
+    text-align: left;
+  }
+  .vote-btn:active { transform: scale(.97); background: rgba(255, 46, 154, .15); }
+  .vote-btn .name { font-size: 19px; font-weight: 700; }
+
+  .intensity-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background: rgba(0, 0, 0, .4);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .intensity-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .15); }
+  .intensity-dot.on.suave { background: #c8ff00; box-shadow: 0 0 8px #c8ff00; }
+  .intensity-dot.on.medio { background: #ff9d3c; box-shadow: 0 0 8px #ff9d3c; }
+  .intensity-dot.on.picante { background: #ff2e9a; box-shadow: 0 0 12px #ff2e9a; }
+
+  .timer-chip {
+    background: rgba(0, 0, 0, .4);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-chip.warn { background: rgba(255, 46, 154, .25); color: #ffb3d9; }
+
+  .question-card {
+    background: linear-gradient(135deg, rgba(255, 46, 154, .15) 0%, rgba(255, 107, 53, .1) 100%);
+    border: 1.5px solid rgba(255, 46, 154, .3);
+    border-radius: 24px;
+    padding: 28px 22px;
+    text-align: center;
+    animation: pop .4s ease;
+  }
+  .question-card.double {
+    background: linear-gradient(135deg, rgba(255, 210, 63, .2) 0%, rgba(255, 157, 60, .15) 100%);
+    border-color: rgba(255, 210, 63, .55);
+    box-shadow: 0 0 32px rgba(255, 210, 63, .25);
+  }
+  .question-card .label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: .65;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .question-text {
+    font-size: clamp(22px, 5.5vw, 30px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.5px;
+  }
+
+  .pass-screen {
+    background: radial-gradient(circle at center, rgba(255, 46, 154, .2) 0%, transparent 70%);
+  }
+  .pass-screen .avatar.xl { animation: pulse 2s ease-in-out infinite; }
+
+  .reveal-slot {
+    font-size: clamp(38px, 10vw, 62px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color .1s linear;
+  }
+
+  .vs-screen { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .vs-screen .vs-player { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .vs-screen .vs { font-size: 36px; font-weight: 900; opacity: .5; }
+
+  .duration-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .duration-card {
+    background: rgba(255, 255, 255, .05);
+    border: 2px solid transparent;
+    border-radius: 18px;
+    padding: 22px 16px;
+    transition: all .2s ease;
+    text-align: center;
+  }
+  .duration-card.active {
+    border-color: #ff2e9a;
+    background: rgba(255, 46, 154, .15);
+  }
+  .duration-card .big { font-size: 34px; font-weight: 900; line-height: 1; }
+  .duration-card .lbl { font-size: 12px; opacity: .7; margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
+
+  .scoreboard {
+    background: rgba(0, 0, 0, .3);
+    border-radius: 16px;
+    padding: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-top: auto;
+  }
+  .score-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255, 255, 255, .04);
+    border-radius: 999px;
+    padding: 4px 12px 4px 4px;
+    font-size: 13px;
+  }
+  .score-pill .avatar { width: 24px; height: 24px; font-size: 10px; }
+  .score-pill .pts { font-weight: 800; opacity: .9; }
+
+  .confession-card {
+    background: rgba(255, 255, 255, .04);
+    border-left: 4px solid #ff2e9a;
+    border-radius: 12px;
+    padding: 18px 18px 18px 22px;
+    font-size: 19px;
+    line-height: 1.4;
+    font-style: italic;
+    animation: slideUp .4s ease;
+  }
+  .confession-author {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 14px;
+    animation: pop .4s ease;
+  }
+
+  .wrapped-stat {
+    background: rgba(0, 0, 0, .35);
+    border-radius: 18px;
+    padding: 18px 20px;
+    animation: slideUp .5s ease backwards;
+  }
+  .wrapped-stat .lbl { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .55; font-weight: 700; margin-bottom: 6px; }
+  .wrapped-stat .val { font-size: 22px; font-weight: 800; }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .badge.suave { background: rgba(200, 255, 0, .15); color: #c8ff00; }
+  .badge.medio { background: rgba(255, 157, 60, .15); color: #ff9d3c; }
+  .badge.picante { background: rgba(255, 46, 154, .2); color: #ff8fc2; }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(255, 255, 255, .1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #c8ff00, #ff9d3c, #ff2e9a);
+    transition: width .4s ease;
+  }
+
+  .confetti {
+    position: fixed;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 200;
+    --dx: 0px;
+    --dy: 0px;
+    --rot: 0deg;
+    --rotEnd: 720deg;
+    will-change: transform, opacity;
+  }
+  .confetti.rect { border-radius: 1px; }
+  .confetti.circle { border-radius: 50%; }
+  .confetti.tri { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+  @keyframes confettiBurst {
+    0% { opacity: 0; transform: translate(0, 0) rotate(var(--rot)) scale(.4); }
+    8% { opacity: 1; transform: translate(calc(var(--dx) * .2), calc(var(--dy) * .2 - 8px)) rotate(calc(var(--rot) + 60deg)) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 80vh)) rotate(var(--rotEnd)) scale(.9); }
+  }
+
+  .hint {
+    text-align: center;
+    font-size: 13px;
+    opacity: .45;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .icon-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .35);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    opacity: .85;
+    transition: transform .12s ease, background .15s ease;
+  }
+  .icon-btn:active { transform: scale(.9); background: rgba(255, 46, 154, .3); }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: fadeIn .2s ease;
+  }
+  .overlay-card {
+    width: 100%;
+    max-width: 540px;
+    background: linear-gradient(180deg, #1a0033 0%, #0a0014 100%);
+    border-radius: 24px 24px 0 0;
+    padding: 22px 22px max(32px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, .5);
+    animation: slideUp .3s ease;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid rgba(255, 255, 255, .06);
+    cursor: pointer;
+  }
+  .toggle-row:first-of-type { border-top: none; }
+  .toggle-row:active { background: rgba(255, 255, 255, .03); }
+  .toggle {
+    width: 52px; height: 30px;
+    background: rgba(255, 255, 255, .12);
+    border-radius: 999px;
+    position: relative;
+    transition: background .25s ease;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: linear-gradient(135deg, #ff2e9a, #c91c75); box-shadow: 0 0 12px rgba(255, 46, 154, .4); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 24px; height: 24px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .25s cubic-bezier(.4, 1.4, .5, 1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .3);
+  }
+  .toggle.on::after { transform: translateX(22px); }
+
+  @media (max-height: 650px) {
+    h1 { font-size: 44px; }
+    .avatar.xl { width: 90px; height: 90px; font-size: 36px; }
+    textarea { min-height: 100px; }
+    .btn { padding: 16px 20px; font-size: 17px; }
+    .btn.huge { padding: 22px 20px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+</div>
+<div id="app"></div>
+
+<script>
+"use strict";
+
+/* ============================== CONTENT ============================== */
+
+const QUESTIONS = {
+  suave: [
+    "¿Quién es más probable que se duerma antes en la fiesta?",
+    "¿Quién es más probable que llegue tarde a su propia boda?",
+    "¿Quién es más probable que termine bailando encima de una mesa?",
+    "¿Quién es más probable que conozca a alguien famoso por casualidad?",
+    "¿Quién es más probable que se haga viral en TikTok sin querer?",
+    "¿Quién es más probable que se enamore en vacaciones?",
+    "¿Quién es más probable que se pierda en una ciudad nueva con GPS?",
+    "¿Quién es más probable que se quede dormido en el cine?",
+    "¿Quién es más probable que adopte 5 gatos?",
+    "¿Quién es más probable que se haga famoso por una tontería?",
+    "¿Quién es más probable que pida pizza en un restaurante elegante?",
+    "¿Quién es más probable que se invente una excusa absurda para no salir?",
+    "¿Quién es más probable que cante en la ducha como si fuera un concierto?",
+    "¿Quién es más probable que confunda los nombres de los demás constantemente?",
+    "¿Quién es más probable que se gaste el sueldo en una sola noche?",
+    "¿Quién es más probable que diga 'solo una más' cinco veces seguidas?",
+    "¿Quién es más probable que se haga amigo del camarero en 5 minutos?",
+    "¿Quién es más probable que llame a su madre desde la discoteca?",
+    "¿Quién es más probable que llore con un anuncio de Navidad?",
+    "¿Quién es más probable que se haga un selfie en un funeral?",
+    "¿Quién es más probable que pague siempre la última ronda?",
+    "¿Quién es más probable que olvide el cumpleaños de su mejor amigo?",
+    "¿Quién es más probable que se monte una película mental por un 'visto'?",
+    "¿Quién es más probable que termine viendo a los del grupo en TikTok a las 4 AM?",
+    "¿Quién es más probable que adopte 17 perros callejeros si pudiera?",
+    "¿Quién es más probable que compre algo absurdo en Amazon a las 3 AM?",
+    "¿Quién es más probable que tenga un Excel para organizar sus citas?",
+    "¿Quién es más probable que le hable a sus plantas?",
+    "¿Quién es más probable que aprenda el himno de otro país por aburrimiento?",
+    "¿Quién es más probable que tenga una guerra abierta con un vecino?",
+    "¿Quién es más probable que aprenda a tocar el ukelele en una semana?",
+    "¿Quién es más probable que invente palabras y las use con naturalidad?",
+    "¿Quién es más probable que hable solo/a en voz alta por la calle?",
+    "¿Quién es más probable que llore viendo una peli de Pixar?",
+    "¿Quién es más probable que compre ropa que no le sirve solo por la pinta?",
+    "¿Quién es más probable que se olvide la cartera al ir a pagar?",
+    "¿Quién es más probable que llegue el último a todos los planes?",
+    "¿Quién es más probable que haga una lista de pros y contras para una decisión mínima?",
+    "¿Quién es más probable que haga foto a la comida antes de comer siempre?",
+    "¿Quién es más probable que tenga una colección rarísima?",
+    "¿Quién es más probable que acabe siendo amigo del Uber?",
+    "¿Quién es más probable que compre lotería todas las semanas?",
+    "¿Quién es más probable que tenga un pijama de personajes Disney?",
+    "¿Quién es más probable que pida en la teletienda?",
+    "¿Quién es más probable que le tenga miedo a las palomas?",
+    "¿Quién es más probable que llame a su madre para todo?",
+    "¿Quién es más probable que le pregunte a ChatGPT lo que tiene que cenar?",
+    "¿Quién es más probable que le hable al móvil cuando no funciona?",
+    "¿Quién es más probable que se ponga triste viendo un atardecer?",
+    "¿Quién es más probable que tenga una playlist solo para llorar?",
+    "¿Quién es más probable que tenga su próxima vacación planeada con 6 meses de antelación?",
+    "¿Quién es más probable que lleve dos móviles?",
+    "¿Quién es más probable que tenga un grupo de WhatsApp solo consigo mismo?",
+    "¿Quién es más probable que llegue a casa y se dé cuenta de que no compró nada de lo que iba a buscar?",
+    "¿Quién es más probable que empiece 5 series y no acabe ninguna?",
+    "¿Quién es más probable que cene cereales a las 2 AM como si fuera lo más normal?",
+    "¿Quién es más probable que lave la ropa con un bolígrafo olvidado en el bolsillo?",
+    "¿Quién es más probable que se apunte al gimnasio en enero y no pise en febrero?",
+    "¿Quién es más probable que diga 'ya voy' desde la cama 40 veces seguidas?",
+    "¿Quién es más probable que compre plantas y las mate todas?",
+    "¿Quién es más probable que pida el mismo café durante 5 años exactos?",
+    "¿Quién es más probable que tenga un peluche favorito de niño que aún conserva?",
+    "¿Quién es más probable que olvide un nombre justo cuando va a presentar a alguien?",
+    "¿Quién es más probable que cante el cumpleaños feliz desafinando con orgullo?",
+    "¿Quién es más probable que confunda a un desconocido con un amigo por la calle?",
+    "¿Quién es más probable que llame 'mamá' a su profesor/a?",
+    "¿Quién es más probable que salude al volver del baño en un restaurante?",
+    "¿Quién es más probable que se disculpe con un mueble con el que se ha chocado?",
+    "¿Quién es más probable que se ría en un momento serio?",
+    "¿Quién es más probable que confunda el WhatsApp del trabajo con el familiar?",
+    "¿Quién es más probable que tenga un perfil secreto en Instagram solo para stalkear?",
+    "¿Quién es más probable que se quede mirando el techo a las 3 AM por algo que dijo hace 7 años?",
+    "¿Quién es más probable que se ponga nervioso/a en el ascensor con desconocidos?",
+    "¿Quién es más probable que tenga 2000 fotos del mismo amanecer?",
+    "¿Quién es más probable que entre a Instagram para ver una cosa y acabe viendo gatos a las 3 AM?",
+    "¿Quién es más probable que se aprenda toda la coreografía de una canción que no le gusta?",
+    "¿Quién es más probable que llore al despedirse del verano?",
+    "¿Quién es más probable que cuente la misma anécdota cinco veces el mismo día?",
+    "¿Quién es más probable que tenga muchísima paciencia con los niños pero no con los adultos?",
+    "¿Quién es más probable que sea fan secreto de un grupo musical vergonzoso?",
+    "¿Quién es más probable que llegue 40 minutos antes a un aeropuerto que el resto?",
+    "¿Quién es más probable que se compre un libro de autoayuda y lo deje en la página 10?",
+    "¿Quién es más probable que se ponga las gafas en la cabeza y las busque por toda la casa?",
+    "¿Quién es más probable que entre en pánico si le quitan los datos del móvil un día?",
+    "¿Quién es más probable que escriba reseñas de 5 estrellas a todo?",
+    "¿Quién es más probable que tenga un orden absurdo en su nevera?",
+    "¿Quién es más probable que conserve los billetes de cine de todas las pelis que ha visto?",
+    "¿Quién es más probable que se equivoque cantando una canción que ha escuchado mil veces?",
+    "¿Quién es más probable que tenga al amor de su vida en una serie ficticia?",
+    "¿Quién es más probable que diga 'esta es mi canción' a todas las canciones de la noche?"
+  ],
+  medio: [
+    "¿Quién es más probable que mande mensajes a su ex esta noche?",
+    "¿Quién es más probable que pierda el móvil esta noche?",
+    "¿Quién es más probable que diga 'una y me voy' 8 veces seguidas?",
+    "¿Quién es más probable que llame al ex a las 5 AM con voz lloriqueante?",
+    "¿Quién es más probable que vomite en el coche de alguien y no lo limpie?",
+    "¿Quién es más probable que se enrolle esta noche con alguien que conoce solo de pasada?",
+    "¿Quién es más probable que organice un viaje a las 4 AM y nadie compre el vuelo al día siguiente?",
+    "¿Quién es más probable que termine descalzo/a en la calle?",
+    "¿Quién es más probable que se quede dormido/a en un taxi y no llegue a casa?",
+    "¿Quién es más probable que se gaste 100 € en chupitos creyendo que se hace amigo del grupo?",
+    "¿Quién es más probable que cante karaoke sin que se lo pidan?",
+    "¿Quién es más probable que se haga un tatuaje borracho/a esta misma noche?",
+    "¿Quién es más probable que abra apps de citas el 24 de diciembre?",
+    "¿Quién es más probable que reaccione a una historia de Instagram de su ex esta noche?",
+    "¿Quién es más probable que tenga el mejor match de Tinder y la conversación más sosa?",
+    "¿Quién es más probable que haga ghosting a alguien solo por pereza?",
+    "¿Quién es más probable que stalkee a alguien que acaba de conocer hasta el año 2015?",
+    "¿Quién es más probable que vea historias de Instagram de gente que ni le cae bien?",
+    "¿Quién es más probable que mande solo memes en lugar de empezar conversaciones de verdad?",
+    "¿Quién es más probable que tenga el carrete del móvil con 90% capturas random?",
+    "¿Quién es más probable que llore con el anuncio de la Lotería de Navidad?",
+    "¿Quién es más probable que se invente una gastroenteritis para no ir a un plan?",
+    "¿Quién es más probable que hable mal de un compañero de trabajo el 80% del día?",
+    "¿Quién es más probable que lleve la cuenta exacta de cuánto le debe cada amigo?",
+    "¿Quién es más probable que mienta sobre haber leído un libro famoso?",
+    "¿Quién es más probable que le mienta a su psicólogo/a?",
+    "¿Quién es más probable que se compre algo a las 3 AM y se arrepienta al amanecer?",
+    "¿Quién es más probable que se acueste a las 2 AM diciendo 'un TikTok más'?",
+    "¿Quién es más probable que llame a sus padres por cualquier tontería?",
+    "¿Quién es más probable que devuelva ropa después de habérsela puesto a una boda?",
+    "¿Quién es más probable que se haya peleado con su pareja por una serie?",
+    "¿Quién es más probable que se enfade y haga la cama de forma dramática?",
+    "¿Quién es más probable que se tire una semana sin abrir las cortinas?",
+    "¿Quién es más probable que crea en el horóscopo solo cuando le conviene?",
+    "¿Quién es más probable que tenga una playlist específica solo para llorar?",
+    "¿Quién es más probable que se enfade de verdad por un emoji que le han enviado?",
+    "¿Quién es más probable que diga 'estoy bien' cuando quiere decir 'estoy fatal'?",
+    "¿Quién es más probable que se quede mirando el techo a las 3 AM por algo que dijo hace 7 años?",
+    "¿Quién es más probable que mande mensajes pidiendo perdón a las 5 AM?",
+    "¿Quién es más probable que vuelva con su ex en menos de 6 meses?",
+    "¿Quién es más probable que llore en una primera cita?",
+    "¿Quién es más probable que se enamore en vacaciones de un/a desconocid@?",
+    "¿Quién es más probable que se invente que tiene pareja para librarse de un ligue?",
+    "¿Quién es más probable que esté en negación con que su crush ya tiene pareja?",
+    "¿Quién es más probable que le confiese su amor a un amigo borracho/a y al día siguiente haga como si nada?",
+    "¿Quién es más probable que llame al trabajo el lunes con 'gastroenteritis'?",
+    "¿Quién es más probable que se haga el dormido/a en el sofá para no fregar?",
+    "¿Quién es más probable que se quede sin batería justo cuando le toca pagar?",
+    "¿Quién es más probable que tenga 5 suscripciones de streaming y NO las pague todas?",
+    "¿Quién es más probable que se compre cosas en oferta sin necesitarlas?",
+    "¿Quién es más probable que se invente excusas para no ir a un cumpleaños?",
+    "¿Quién es más probable que se ofenda si no le contamos algo del grupo?",
+    "¿Quién es más probable que lea el grupo de WhatsApp a las 3 AM sin contestar?",
+    "¿Quién es más probable que diga 'estoy yendo' aún en pijama?",
+    "¿Quién es más probable que se ría más fuerte de sus propios chistes que el resto del grupo?",
+    "¿Quién es más probable que sea el último en enterarse de los chismes?",
+    "¿Quién es más probable que sea el primero en chivarse de algo?",
+    "¿Quién es más probable que sea el primero en irse a casa esta noche?",
+    "¿Quién es más probable que termine siendo la voz de la conciencia esta noche?",
+    "¿Quién es más probable que insista en ir a un sitio random a las 4 AM?",
+    "¿Quién es más probable que esté esperando 'una señal' para hacer algo importante de su vida?",
+    "¿Quién es más probable que haya pasado 5 horas seguidas en una app de citas sin matchear?",
+    "¿Quién es más probable que cancele un plan y luego se aburra en casa?",
+    "¿Quién es más probable que vaya al gimnasio principalmente para mirarse?",
+    "¿Quién es más probable que se haya parado en la calle a mirar gatos durante 10 minutos esta semana?",
+    "¿Quién es más probable que esté ahora mismo pensando en su crush en vez de en el juego?",
+    "¿Quién es más probable que llore en la peluquería con el corte mal hecho?",
+    "¿Quién es más probable que se enfade más con un atasco que con su pareja?",
+    "¿Quién es más probable que se enfade en serio por una broma de hace 10 años?",
+    "¿Quién es más probable que haya escrito a un amor de la infancia este año?",
+    "¿Quién es más probable que termine bailando con alguien que le doble la edad?",
+    "¿Quién es más probable que ligue con el camarero/a esta noche?",
+    "¿Quién es más probable que pida McDonald's a las 6 AM como si fuera caviar?",
+    "¿Quién es más probable que se haga amigo del baño esta noche porque sí?",
+    "¿Quién es más probable que mande audios de 5 minutos a las 4 AM?",
+    "¿Quién es más probable que se cuele en una fiesta sin invitación?",
+    "¿Quién es más probable que termine la noche llorando y riendo a la vez?",
+    "¿Quién es más probable que tenga una crisis existencial en mitad de la pista de baile?",
+    "¿Quién es más probable que se baje a llorar al portal del bar?",
+    "¿Quién es más probable que se ofrezca a llevar a alguien a casa borracho/a 'sin problema'?",
+    "¿Quién es más probable que mañana mande 'lo de anoche se queda entre nosotros' al grupo?",
+    "¿Quién es más probable que recoja a un perro callejero a las 4 AM y se lo quiera quedar?",
+    "¿Quién es más probable que ligue con el amigo/a de un amigo en una boda?",
+    "¿Quién es más probable que diga que no bebe más y al rato pida un chupito?",
+    "¿Quién es más probable que cante reggaetón a capela en el portal a las 5 AM?",
+    "¿Quién es más probable que rompa algo en casa de alguien y no lo confiese?",
+    "¿Quién es más probable que se lleve recuerdos del bar (vasos, posavasos, carteles)?",
+    "¿Quién es más probable que hable mal de alguien justo cuando esa persona entra?",
+    "¿Quién es más probable que se enamore del barman/maid esta noche?",
+    "¿Quién es más probable que tenga un Spotify privado para canciones que le da vergüenza escuchar?",
+    "¿Quién es más probable que se enfade y pida perdón en el mismo minuto?",
+    "¿Quién es más probable que mande solicitud a un famoso y se la acepten?",
+    "¿Quién es más probable que se quede a vivir con alguien al tercer día de conocerlo/a?",
+    "¿Quién es más probable que llore con una canción que conoce desde los 14 años?"
+  ],
+  picante: [
+    "¿Quién es más probable que se haya acostado con un/a desconocido/a a las 2 horas de conocerlo?",
+    "¿Quién es más probable que haya fingido un orgasmo más de 10 veces en su vida?",
+    "¿Quién es más probable que tenga un nude listo para enviar en menos de 30 segundos?",
+    "¿Quién es más probable que se haya enrollado con alguien teniendo pareja?",
+    "¿Quién es más probable que sea peor en la cama de lo que cree?",
+    "¿Quién es más probable que haya hecho un trío y no se lo haya contado a nadie?",
+    "¿Quién es más probable que haya tenido sexo en el baño de un bar?",
+    "¿Quién es más probable que le haya escrito a un ex justo después del último orgasmo?",
+    "¿Quién es más probable que se haya acostado con alguien del grupo y aún lo niegue?",
+    "¿Quién es más probable que pague por contenido +18 cada mes?",
+    "¿Quién es más probable que mienta sobre cuántas personas le han pasado por la cama?",
+    "¿Quién es más probable que tenga 3 o más apps de citas abiertas ahora mismo?",
+    "¿Quién es más probable que se haya acostado con un compañero del trabajo y luego lo evitase en la oficina?",
+    "¿Quién es más probable que esté en negación con cuál es su tipo real?",
+    "¿Quién es más probable que le haya puesto los cuernos a alguien y duerma como un bebé?",
+    "¿Quién es más probable que esté planeando dejar a su pareja sin que esa persona lo sepa?",
+    "¿Quién es más probable que sospeche que su pareja le pone los cuernos y haga como que no?",
+    "¿Quién es más probable que vuelva con un ex que le destrozó?",
+    "¿Quién es más probable que tenga una relación 'abierta' que su entorno desconoce?",
+    "¿Quién es más probable que esté hablando con 2 o más personas a la vez ahora mismo?",
+    "¿Quién es más probable que se haya callado una infidelidad que vio en su entorno cercano?",
+    "¿Quién es más probable que se haya pillado por alguien del grupo este año?",
+    "¿Quién es más probable que se haya tocado pensando en alguien presente esta noche?",
+    "¿Quién es más probable que haya soñado algo subido de tono con alguien del grupo?",
+    "¿Quién es más probable que haya borrado un mensaje del grupo antes de que lo leyera nadie?",
+    "¿Quién es más probable que prefiriese no volver a quedar con alguien del grupo?",
+    "¿Quién es más probable que haya tenido algo con alguien del entorno del grupo y no lo sepamos?",
+    "¿Quién es más probable que le tenga ganas al hermano/a o cuñado/a de alguien del grupo?",
+    "¿Quién es más probable que haya stalkeado al ex de su pareja hasta encontrar fotos del 2014?",
+    "¿Quién es más probable que tenga un perfil falso de Instagram solo para cotillear?",
+    "¿Quién es más probable que haya entrado al móvil de su pareja esta misma semana?",
+    "¿Quién es más probable que sepa el patrón del móvil de su pareja sin permiso?",
+    "¿Quién es más probable que mienta sobre lo que cobra para no tener que invitar?",
+    "¿Quién es más probable que tenga deudas con alguien del grupo y haga como que no?",
+    "¿Quién es más probable que se haya emborrachado tanto como para perder 4 horas de memoria?",
+    "¿Quién es más probable que haya probado algo este año que su madre lloraría si supiera?",
+    "¿Quién es más probable que se vea más guap@ de lo que es en realidad?",
+    "¿Quién es más probable que se haya retocado algo y nunca lo haya admitido?",
+    "¿Quién es más probable que haya mentido sobre su altura o peso en una app de citas?",
+    "¿Quién es más probable que tenga un secreto familiar que cambiaría la opinión del grupo sobre él/ella?",
+    "¿Quién es más probable que haya escuchado a sus padres en pleno acto?",
+    "¿Quién es más probable que le mienta a sus padres sobre quién es realmente su pareja?",
+    "¿Quién es más probable que haya hablado pestes de alguien del grupo esta misma semana?",
+    "¿Quién es más probable que se sienta secretamente superior al resto del grupo?",
+    "¿Quién es más probable que sea más falso/a de lo que el grupo se imagina?",
+    "¿Quién es más probable que se acostase con el ex de un amigo cercano sin pensarlo mucho?",
+    "¿Quién es más probable que perdiese una amistad por dinero?",
+    "¿Quién es más probable que se haya alegrado en secreto del fracaso de alguien del grupo?",
+    "¿Quién es más probable que haya enviado un nude por error a la persona equivocada?",
+    "¿Quién es más probable que guarde capturas comprometedoras de gente y aún no las haya borrado?",
+    "¿Quién es más probable que tenga una historia que destrozaría una amistad si saliese a la luz?",
+    "¿Quién es más probable que haya creado un grupo paralelo de WhatsApp para hablar de este grupo?",
+    "¿Quién es más probable que hable con un ex sin que su pareja actual lo sepa?",
+    "¿Quién es más probable que diga 'te quiero' sin sentirlo de verdad?",
+    "¿Quién es más probable que sepa exactamente cuántos días lleva sin sexo?",
+    "¿Quién es más probable que tarde menos en enamorarse que en superar?",
+    "¿Quién es más probable que tenga el historial de búsqueda más comprometedor de los presentes?",
+    "¿Quién es más probable que se haya echado atrás en el portal después de quedar para algo?",
+    "¿Quién es más probable que mande corazones a varias personas distintas en un mismo día?",
+    "¿Quién es más probable que esté ahora mismo pensando en alguien con quien no debería?",
+    "¿Quién es más probable que confunda lujuria con amor de forma sistemática?",
+    "¿Quién es más probable que escogiese hacerse rico antes que enamorarse?",
+    "¿Quién es más probable que tenga un audio guardado en favoritos demasiado comprometedor?",
+    "¿Quién es más probable que se haya quedado a dormir y se haya arrepentido al despertar?",
+    "¿Quién es más probable que se haya ido del piso de alguien en plena noche en silencio?",
+    "¿Quién es más probable que tenga un crush activo con un compañero del trabajo?",
+    "¿Quién es más probable que viva un patrón de relaciones tóxico que aún no quiere ver?",
+    "¿Quién es más probable que tenga al ex bloqueado por una historia muy concreta y muy turbia?",
+    "¿Quién es más probable que tenga una fantasía que no contaría ni borracho/a?",
+    "¿Quién es más probable que haya hecho una promesa muy gorda a un ex y la haya roto en menos de un mes?",
+    "¿Quién es más probable que tenga un perfil vendiendo contenido íntimo en secreto?",
+    "¿Quién es más probable que viva entre culpa y morbo cada vez que mira a quien no debe?",
+    "¿Quién es más probable que confunda atención con cariño y por eso siga donde no debería?",
+    "¿Quién es más probable que tenga capturas de conversaciones suyas para presumir o defenderse?",
+    "¿Quién es más probable que haya mandado un mensaje peligroso a las 4 AM y se haya levantado a borrarlo?",
+    "¿Quién es más probable que aún no haya superado a una persona de hace más de 3 años?",
+    "¿Quién es más probable que cambie de tema cada vez que se le pregunta por su vida íntima?",
+    "¿Quién es más probable que tenga un kink raro escondido detrás de su pose de buenazo/a?",
+    "¿Quién es más probable que se quedaría con el dinero si encontrase una cartera llena?",
+    "¿Quién es más probable que mienta diciendo que tiene el móvil sin batería para no contestar?"
+  ]
+};
+
+const CONFESSION_PROMPTS = {
+  suave: [
+    "Escribe la última mentira inocente que has dicho esta semana",
+    "Escribe algo que hayas googleado y te avergüence un poco",
+    "Escribe tu placer culpable musical (esa canción que no admites que te gusta)",
+    "Escribe la excusa más rara que has puesto para no ir a un plan",
+    "Escribe algo que te hayas comprado y nunca uses",
+    "Escribe la última cosa rara que comiste estando solo/a",
+    "Escribe un secreto inocente de tu infancia que nadie sabe",
+    "Escribe la peor compra impulsiva que has hecho en el último año",
+    "Escribe algo absurdo que hagas en casa cuando estás solo/a",
+    "Escribe la app más vergonzosa que tienes instalada ahora mismo",
+    "Escribe un miedo irracional que tengas",
+    "Escribe el último 'crimen menor' que has cometido (saltarte el cinturón, colarte en la cola...)",
+    "Escribe una palabra o expresión que digas demasiado",
+    "Escribe la peor moda que adoptaste de adolescente",
+    "Describe lo más random que tienes en tu mochila o bolso ahora mismo",
+    "Escribe una skill totalmente inútil que tienes",
+    "Escribe el sueño recurrente más raro que has tenido",
+    "Escribe algo que tu madre o padre te dice y te molesta, pero ya aceptaste",
+    "Escribe la excusa peor pensada que pusiste para faltar al colegio",
+    "Escribe una serie o peli que dices que te gusta pero en realidad odias (o al revés)",
+    "Escribe lo que comes cuando estás solo/a y nadie te ve",
+    "Escribe el outfit más vergonzoso que recuerdes haber llevado",
+    "Escribe la última vez que mentiste a un médico",
+    "Escribe el nombre con el que tienes guardado a tu mejor amigo/a",
+    "Escribe una palabra que llevas años diciendo mal y nunca corregiste",
+    "Escribe la última cosa que rezaste o deseaste con todas tus fuerzas",
+    "Escribe algo que te dijo alguien hace años y aún te duele un poco",
+    "Escribe la cosa más vergonzosa que sigues conservando de tu infancia",
+    "Escribe tu apodo más vergonzoso de pequeño/a",
+    "Escribe la última vez que fingiste interés en una conversación",
+    "Escribe algo del mundo adulto que aún no entiendes",
+    "Escribe la última cosa que buscaste en YouTube",
+    "Escribe el último insulto que dijiste en voz alta y a quién",
+    "Escribe una superstición que sigues aunque sepas que es absurda",
+    "Escribe lo que más miedo te da admitir en voz alta",
+    "Escribe la última promesa que te hiciste y rompiste",
+    "Escribe una verdad pequeña que nunca le has dicho a nadie",
+    "Escribe el último mensaje que te ha hecho mucha ilusión",
+    "Escribe la cosa más random que has comprado en el último año",
+    "Escribe un pensamiento que has tenido hoy y no le has contado a nadie",
+    "Escribe la última cosa que has llorado de risa",
+    "Escribe un sitio donde te gustaría perderte un fin de semana",
+    "Escribe la canción que cantas en la ducha como si te oyera el mundo",
+    "Escribe la última cosa por la que te enfadaste por nada"
+  ],
+  medio: [
+    "Escribe la última mentira gorda que has dicho",
+    "Escribe algo que has hecho borracho/a y no le has contado a nadie",
+    "Escribe el último mensaje que has enviado y borrado",
+    "Escribe tu peor cita de los últimos 2 años (en una frase)",
+    "Escribe la cosa más vergonzosa que tienes en el carrete del móvil",
+    "Escribe algo que has hecho por venganza",
+    "Escribe la última vez que lloraste y por qué",
+    "Escribe la mentira más gorda que le has dicho a tus padres",
+    "Escribe algo de lo que te arrepientes haber publicado en redes",
+    "Escribe la peor excusa que te han puesto para dejarte plantado/a",
+    "Escribe algo que hayas robado en tu vida (lo que sea)",
+    "Escribe un secreto laboral que no deberías contar",
+    "Escribe la mayor tontería por la que te has enfadado con alguien",
+    "Escribe lo más raro que has hecho para llamar la atención de alguien que te gusta",
+    "Escribe la cosa más turbia que sabes de alguien que no es del grupo",
+    "Escribe el cotilleo más jugoso que sabes ahora mismo (sin nombres)",
+    "Escribe la mentira que más has repetido en tu vida",
+    "Escribe algo que has hecho cuando creías que nadie te veía",
+    "Escribe la última cosa de la que te arrepientes profundamente",
+    "Escribe algo malo que pensaste de un amigo/a cercano la semana pasada",
+    "Escribe la última persona a la que envidiaste y por qué",
+    "Escribe una traición pequeña que cometiste y nadie sabe",
+    "Escribe la cosa más egoísta que has hecho en el último año",
+    "Escribe algo que dijiste por dolor y no de verdad",
+    "Escribe la última vez que mentiste para quedar mejor",
+    "Escribe algo que sabes de un familiar y nunca contaste",
+    "Escribe algo que te dijiste a ti mismo/a en el espejo y te dio pena",
+    "Escribe la última vez que lloraste sin que nadie lo supiera",
+    "Escribe algo que te avergüenza de tu pasado romántico",
+    "Escribe una promesa que rompiste a alguien que confiaba en ti",
+    "Escribe la última cosa que te hizo sentir realmente solo/a",
+    "Escribe la mayor mentira que cuelas en tu CV",
+    "Escribe algo que sueñas con hacer pero te da vergüenza decirlo",
+    "Escribe una persona del pasado a la que aún piensas a veces",
+    "Escribe la última vez que pensaste 'no soy lo suficientemente bueno/a'",
+    "Escribe lo más turbio que tienes en el historial de búsquedas",
+    "Escribe algo que hiciste para gustarle a alguien y te avergüenza ahora",
+    "Escribe la cosa más absurda por la que has perdido el sueño",
+    "Escribe la última vez que mentiste a alguien que confiaba en ti",
+    "Escribe algo que tus padres no saben y morirían si supieran",
+    "Escribe lo más raro que has hecho borracho/a y solo recuerdas a medias",
+    "Escribe una persona del grupo a la que en algún momento le envidiaste algo",
+    "Escribe el último 'visto' que te ha dolido",
+    "Escribe lo último que pensaste mientras alguien te contaba algo importante",
+    "Escribe algo malo que has hecho y nunca confesarás del todo",
+    "Escribe la última vez que mentiste sobre tu estado emocional"
+  ],
+  picante: [
+    "Escribe el último sueño raro que has tenido",
+    "Escribe algo que le has hecho a un ex y no estás orgulloso/a",
+    "Escribe la última búsqueda comprometedora de tu historial",
+    "Escribe la cosa más turbia que has hecho por amor",
+    "Escribe el último cotilleo escandaloso que sabes (sin nombres reales)",
+    "Escribe lo más loco que has hecho por una persona que te gustaba",
+    "Escribe el sitio más raro donde te has enrollado con alguien",
+    "Escribe la mentira más gorda que has dicho a una pareja",
+    "Escribe algo que tu pareja actual o pasada NO sabe de ti",
+    "Escribe el ligue más raro que has tenido en una app de citas",
+    "Escribe un secreto sobre ti que solo sabe una persona en el mundo",
+    "Escribe lo que has hecho que más te haría 'cancelar' si saliera a la luz",
+    "Escribe algo que jamás le dirías a tu madre",
+    "Escribe la última vez que sentiste celos y por qué",
+    "Escribe algo que sospechas de alguien y nunca te has atrevido a preguntar",
+    "Escribe la fantasía más rara que has tenido (en una frase, sin pasarse)",
+    "Escribe la última fantasía rara que tuviste",
+    "Escribe algo de tu vida íntima que nadie sabe",
+    "Escribe la última persona en la que pensaste de 'esa' manera",
+    "Escribe algo que querías hacer con un ex y no llegasteis a hacer",
+    "Escribe tu primera vez resumida en una sola emoción",
+    "Escribe la cosa más rara que hiciste por celos",
+    "Escribe lo más turbio que sabes de un ex",
+    "Escribe la última vez que sentiste atracción por alguien prohibido",
+    "Escribe algo que harías sin que nadie se enterase jamás",
+    "Escribe la fantasía más rara que has buscado alguna vez",
+    "Escribe un secreto que solo sabe una persona en el mundo",
+    "Escribe lo más loco que harías por dinero (cantidad y acto)",
+    "Escribe una infidelidad de la que tengas conocimiento (sin nombres)",
+    "Escribe un secreto que llevas guardado y casi se te escapa cuando bebes",
+    "Escribe la razón verdadera por la que dejaste a tu última pareja",
+    "Escribe lo que pensaste justo después de tu última primera cita",
+    "Escribe una persona con la que NO deberías haber dormido",
+    "Escribe el crush más inapropiado que has tenido",
+    "Escribe algo que harías diferente con tu ex más reciente",
+    "Escribe el momento más comprometedor del que nadie tiene pruebas",
+    "Escribe la última mentira que le dijiste a alguien con quien te acostabas",
+    "Escribe lo más loco que tienes guardado en el móvil ahora mismo",
+    "Escribe el nombre de la persona que aparece en tu cabeza cuando suena 'esa' canción",
+    "Escribe una vez que te equivocaste de cama (literal o emocionalmente)",
+    "Escribe algo que harías si supieras que mañana se acaba el mundo",
+    "Escribe la cosa más rara que te ha pasado en una cita"
+  ]
+};
+
+const CHALLENGES = {
+  suave: [
+    { type: "duel", text: "Pulso de miradas. El primero que parpadee, pierde." },
+    { type: "duel", text: "Improvisad un rap de 15 segundos sobre el otro. El grupo decide quién lo hace mejor." },
+    { type: "duel", text: "Adivinad a la vez qué emoji está pensando el otro. 3 intentos cada uno." },
+    { type: "duel", text: "El primero que haga reír al otro, gana. 30 segundos." },
+    { type: "duel", text: "Cantad la primera canción que os venga a la mente, a la vez. El grupo decide quién lo hace peor (ese gana)." },
+    { type: "duel", text: "Imita al otro durante 20 segundos. El grupo vota quién imita mejor." },
+    { type: "duel", text: "Cuenta cómo conociste al otro, pero con acento mexicano. Gana el mejor acento." },
+    { type: "duel", text: "Declaración de amor improvisada de 15 segundos. Gana la más cursi." },
+    { type: "duel", text: "Mirada intensa de 20 segundos sin reírse. Quien aguante más, gana." },
+    { type: "duel", text: "Discutid 30 segundos como pareja sobre quién se comió la última magdalena." },
+    { type: "duel", text: "Resumen de tu día en formato monólogo dramático. 30 segundos. Gana el más exagerado." },
+    { type: "duel", text: "Inventad un baile juntos en 20 segundos. El grupo decide si aprobado o suspendido." },
+    { type: "duel", text: "Inventad un himno para el grupo en 30 segundos." },
+    { type: "duel", text: "Concurso de mejor cara de 'ni idea de lo que está pasando'." },
+    { type: "duel", text: "Imitad a un youtuber famoso 15 segundos cada uno. El grupo vota." },
+    { type: "duel", text: "Cada uno dice 3 cosas falsas sobre el otro. Gana el más creíble." },
+    { type: "duel", text: "Recread una escena de telenovela en 20 segundos." },
+    { type: "duel", text: "Bailad sin música la canción que tengáis en la cabeza. El grupo adivina cuál era." },
+    { type: "duel", text: "Concurso de cumplido más raro pero sincero." },
+    { type: "duel", text: "Cantad el cumpleaños feliz como si fuera ópera." },
+    { type: "duel", text: "Recitad el alfabeto al revés a la vez. Gana el primero que llegue a la A." },
+    { type: "duel", text: "El primero en hacer reír al de su izquierda gana." },
+    { type: "duel", text: "Conversación de 30 segundos solo con sonidos, sin palabras." },
+    { type: "duel", text: "Inventaos una palabra cada uno y defendedla con su definición." },
+    { type: "duel", text: "Mostrad la última foto que enviasteis por WhatsApp." },
+    { type: "duel", text: "Acento argentino. Contad qué hicisteis ayer." },
+    { type: "duel", text: "Imitad cómo bailan vuestros padres. 15 segundos." },
+    { type: "duel", text: "Quien aguante más sin sonreír mientras el otro le hace muecas, gana." },
+    { type: "group", text: "Cada uno dice en 5 segundos una palabra que defina al de su izquierda." },
+    { type: "group", text: "A la de tres, todos hacen su mejor cara de modelo. El grupo vota la peor." },
+    { type: "group", text: "Cada uno cuenta una mentira sobre sí mismo. El grupo vota cuál es la peor." },
+    { type: "group", text: "Ronda relámpago: cada uno dice qué emoji le va a su vecino de la derecha." },
+    { type: "group", text: "Cada uno hace el ruido que hace cuando está estresado/a." }
+  ],
+  medio: [
+    { type: "duel", text: "Decid 3 cosas que os molan del otro, sin reíros. El primero que se ría, pierde." },
+    { type: "duel", text: "Cuéntale al otro la cosa más vergonzosa que recuerdes de él/ella. Gana la historia más jugosa según el grupo." },
+    { type: "duel", text: "Concurso de excusas para no ir a una boda. 20 segundos cada uno. Gana la más creativa." },
+    { type: "duel", text: "Mostrad la última foto del carrete a la vez. El grupo decide cuál es más random." },
+    { type: "duel", text: "Imitación de famoso. 15 segundos cada uno. El grupo adivina y vota al mejor." },
+    { type: "duel", text: "Concurso de quién hace el cumplido más exagerado al otro. Gana el más over the top." },
+    { type: "duel", text: "Cuenta una historia tuya cambiando solo el final por algo absurdo. Gana el final más loco." },
+    { type: "duel", text: "Mostrad las últimas 3 búsquedas de Google. El grupo vota la más sospechosa (esa gana)." },
+    { type: "duel", text: "Cuéntale al otro cuál fue tu primera impresión cuando lo/la conociste." },
+    { type: "duel", text: "Concurso de 'el momento más vergonzoso que recuerdas del otro'. El grupo elige." },
+    { type: "duel", text: "Decid una cosa que admiráis del otro sin reíros. Los demás juzgan la sinceridad." },
+    { type: "duel", text: "Mostrad el último audio de voz que enviasteis. El grupo elige cuál suena peor." },
+    { type: "duel", text: "Recread la última discusión que tuvisteis con alguien." },
+    { type: "duel", text: "Cada uno enseña una captura del móvil al azar (sin elegir cuál)." },
+    { type: "duel", text: "Concurso de 'la mejor excusa para no contestar un mensaje en 3 días'." },
+    { type: "duel", text: "Llamada falsa de 30 segundos al jefe pidiendo el día libre." },
+    { type: "duel", text: "Mostrad las notificaciones del móvil ahora mismo (sin abrir nada)." },
+    { type: "duel", text: "Concurso de la mayor mentira que habéis contado en una entrevista de trabajo." },
+    { type: "duel", text: "Cuenta tu última vergüenza ajena en 30 segundos. Gana la peor." },
+    { type: "duel", text: "Mostrad el último meme que guardasteis. El grupo decide cuál es más turbio." },
+    { type: "duel", text: "Contad la última vez que llorasteis y por qué. Gana el motivo más absurdo." },
+    { type: "group", text: "Todos a la vez: contad en 10 segundos el momento más vergonzoso de la persona a vuestra derecha." },
+    { type: "group", text: "A la de tres, decid el primer pensamiento que tenéis al mirar al de la derecha." },
+    { type: "group", text: "Cada uno dice qué animal sería el de su izquierda y por qué." },
+    { type: "group", text: "Cada uno cuenta en 10 segundos la mentira más gorda que ha colado este año." },
+    { type: "group", text: "Ronda rápida: cada uno dice algo bueno y algo malo de la persona de la izquierda." }
+  ],
+  picante: [
+    { type: "duel", text: "Confesad a la vez vuestro crush más reciente fuera del grupo. El grupo decide cuál sorprende más." },
+    { type: "duel", text: "Cuéntale al otro algo que siempre has querido decirle. 20 segundos." },
+    { type: "duel", text: "Mostrad el último mensaje que enviasteis a alguien que no es del grupo. El grupo vota cuál es más interesante." },
+    { type: "duel", text: "Concurso de la peor cita: contad la peor cita real que habéis tenido. Gana la peor (o la mejor de contar)." },
+    { type: "duel", text: "Confesad a la vez qué pensasteis del otro la primera vez que os visteis. Sin filtros." },
+    { type: "duel", text: "Decid una cosa que cambiaríais del otro. Sin pasarse. El grupo decide quién fue más sincero." },
+    { type: "duel", text: "Confesad cuál fue vuestro último arrepentimiento amoroso." },
+    { type: "duel", text: "Decid algo que siempre quisisteis preguntarle al otro y nunca os atrevisteis." },
+    { type: "duel", text: "Cuéntale al otro un secreto pequeño que nunca le habías contado." },
+    { type: "duel", text: "Mostrad el último chat con vuestro/a último/a pareja (el final del chat)." },
+    { type: "duel", text: "Concurso: describid (sin enseñarlo) el mensaje más comprometido que hay en vuestro móvil." },
+    { type: "duel", text: "Cuéntale al otro lo mejor y lo peor que has pensado de él/ella esta noche." },
+    { type: "duel", text: "Confesad la peor cosa que habéis hecho por amor. Gana la peor." },
+    { type: "duel", text: "Decid en voz alta el último ex que aparece en vuestra cabeza. Gana la historia más jugosa." },
+    { type: "duel", text: "Confesad la última infidelidad que habéis sabido (sin nombres ni grupo)." },
+    { type: "duel", text: "Decid quién del grupo sería el más peligroso emocionalmente. Sin discutir." },
+    { type: "duel", text: "Mostrad la última conversación con un ex que aún tenéis abierta (si hay)." },
+    { type: "group", text: "Ronda relámpago: cada uno dice en 5 segundos quién del grupo le parece más misterioso." },
+    { type: "group", text: "Cada uno dice con quién del grupo se iría a un viaje sospechoso y por qué." },
+    { type: "group", text: "Cada uno dice quién del grupo guarda más secretos. Sin defenderse." },
+    { type: "group", text: "Ronda: ¿quién del grupo daría más drama si tuviera el móvil de su pareja durante una hora?" },
+    { type: "group", text: "Cada uno dice qué amigo/a de fuera del grupo creéis que esconde más." }
+  ]
+};
+
+const BACHELOR_QUESTIONS = {
+  suave: [
+    "¿Quién es más probable que llore en el sí quiero?",
+    "¿Quién es más probable que monte un escándalo en la noche de la despedida?",
+    "¿Quién es más probable que pierda algo importante esta noche (anillo, móvil, vergüenza)?",
+    "¿Quién es más probable que tenga la mejor anécdota de boda?",
+    "¿Quién es más probable que ya esté pensando en su propia boda?",
+    "¿Quién es más probable que cambie de outfit 3 veces esta noche?",
+    "¿Quién es más probable que se haga el discurso de bodas más cursi del mundo?",
+    "¿Quién es más probable que se duerma en el banquete?",
+    "¿Quién es más probable que se enrolle con un amigo del novio/novia?",
+    "¿Quién es más probable que termine en el baño llorando de emoción?"
+  ],
+  medio: [
+    "¿Quién es más probable que le tire los tejos al stripper?",
+    "¿Quién es más probable que reciba más números de teléfono esta noche?",
+    "¿Quién es más probable que se quede sin voz mañana?",
+    "¿Quién es más probable que mande mensajes a su ex desde la despedida?",
+    "¿Quién es más probable que pague una ronda solo por hacerse el guay?",
+    "¿Quién es más probable que termine vomitando en la cola del baño?",
+    "¿Quién es más probable que se enrolle con alguien y luego no recuerde su cara?",
+    "¿Quién es más probable que termine la noche descalza/o por la calle?",
+    "¿Quién es más probable que se pelee con el novio/novia por algo absurdo?",
+    "¿Quién es más probable que pierda el avión de vuelta?",
+    "¿Quién es más probable que se quede dormido/a mientras pagan la cuenta?",
+    "¿Quién es más probable que llame al novio/novia para chivarse de algo?"
+  ],
+  picante: [
+    "¿Quién es más probable que se enrolle con el stripper en privado?",
+    "¿Quién es más probable que le ponga los cuernos a su pareja esta misma noche?",
+    "¿Quién es más probable que tenga un rollo con el/la futuro/a cuñad@?",
+    "¿Quién es más probable que haya tenido algo con el novio/novia antes de que estuvieran juntos?",
+    "¿Quién es más probable que confiese un crush histórico con el novio/novia?",
+    "¿Quién es más probable que duerma fuera de su habitación esta noche?",
+    "¿Quién es más probable que tenga un trío en esta despedida?",
+    "¿Quién es más probable que monte un drama de pareja a las 5 AM?",
+    "¿Quién es más probable que envíe un nude al chat de la despedida 'por error'?",
+    "¿Quién es más probable que invite al stripper al after?",
+    "¿Quién es más probable que aproveche la despedida para 'salirse de su relación'?",
+    "¿Quién es más probable que se pille por alguien nuevo en esta despedida?"
+  ]
+};
+
+const BACHELOR_CONFESSIONS = {
+  suave: [
+    "Escribe la imagen que tienes ahora mismo del/la novio/a casándose",
+    "Escribe lo que más te emociona del compromiso (sin cursilear)",
+    "Escribe una palabra que define al novio/novia"
+  ],
+  medio: [
+    "Escribe la peor boda a la que has ido y por qué",
+    "Escribe el último drama de boda que has presenciado",
+    "Escribe lo más loco que has hecho en una despedida",
+    "Escribe lo que harías si te tocara organizar la despedida"
+  ],
+  picante: [
+    "Escribe lo que pensaste la primera vez que viste al novio/novia",
+    "Escribe el rumor más fuerte que sabes sobre esta pareja",
+    "Escribe si crees que durarán o no, y por qué",
+    "Escribe la peor anécdota que sabes del/la novio/novia",
+    "Escribe lo que esperas que NO pase esta noche"
+  ]
+};
+
+const BACHELOR_CHALLENGES = {
+  suave: [
+    { type: "duel", text: "Concurso de mejor brindis improvisado por la pareja. Gana el más cursi." },
+    { type: "group", text: "Todos a la vez: una palabra para describir la relación de los novios." }
+  ],
+  medio: [
+    { type: "duel", text: "Recread la cara que pondría cada uno al pillar al novio/novia haciendo algo turbio." },
+    { type: "duel", text: "Inventaos una excusa para faltar a la boda en el último momento." },
+    { type: "group", text: "Cada uno cuenta en 10 segundos cuándo supo que estos dos acabarían juntos." }
+  ],
+  picante: [
+    { type: "duel", text: "Decid a la vez la primera persona del grupo con la que se acostaría el/la novio/a si pudiera." },
+    { type: "duel", text: "Confesad qué pensáis realmente sobre la decisión de casarse." }
+  ]
+};
+
+const BACHELOR_WILDCARDS = [
+  "Brindis OBLIGATORIO por el/la novio/a. El más cursi paga la siguiente ronda.",
+  "Todos digan en voz alta una predicción para la boda. La más absurda gana.",
+  "Selfie de grupo con la frase 'esto se acabó para [novio/novia]'. YA.",
+  "Cada uno dice cuántos años durará el matrimonio. Anotad la apuesta.",
+  "El/la mejor amigo/a del/la novio/a hace un discurso de 20 segundos. Sin trampa.",
+  "Todos imitan cómo será el novio/novia con 10 años casados."
+];
+
+const MINI_DRY = [
+  "Imita a alguien del grupo durante 10 segundos sin decir quién. El resto adivina.",
+  "Cuenta tu última vergüenza en 20 segundos.",
+  "Recita el abecedario al revés sin pararte a pensar.",
+  "10 sentadillas seguidas. YA.",
+  "Confiesa la última mentira que has dicho hoy.",
+  "Llama a un contacto al azar de tu agenda y dile 'te quiero'. Cuelga rápido.",
+  "Pon una canción aleatoria de tu Spotify y baila 15 segundos sin parar.",
+  "Inventa un piropo cursi para la persona de tu derecha.",
+  "Habla 20 segundos seguidos sin usar la letra A.",
+  "Cuenta hasta 20 saltándote los múltiplos de 3.",
+  "Recita 8 marcas de coches en 15 segundos.",
+  "Freestyle de 20 segundos sobre el grupo.",
+  "Enseña la última conversación de tu WhatsApp al grupo.",
+  "Mira fijamente a alguien del grupo 15 segundos sin reírte.",
+  "Imita a un famoso. El grupo tiene que adivinar.",
+  "Inventa una excusa absurda para no ir al trabajo mañana.",
+  "Canta 'Macarena' con la coreografía completa.",
+  "Cuenta tu primer beso en una sola frase.",
+  "Recita 10 películas de Disney sin pensar.",
+  "Habla con acento argentino durante 30 segundos.",
+  "Confiesa cuántas veces has visto tu serie favorita.",
+  "Dile algo bonito al de tu izquierda. Con cariño real.",
+  "Inventa un trabalenguas en 10 segundos y dilo 3 veces seguidas.",
+  "Cuenta la última cosa que te ha hecho llorar.",
+  "Pon cara de modelo de revista durante 10 segundos sin reírte.",
+  "Mira a la cámara imaginaria como si fuera tu ex. Bien dramático.",
+  "Recita 25 países en 20 segundos.",
+  "Confiesa una manía rarísima que tienes en casa.",
+  "Recita los meses del año al revés en 10 segundos.",
+  "Cuenta tu peor cita en menos de 30 segundos."
+];
+
+const MINI_DRINK = [
+  "Imita a alguien del grupo 10 segundos. Si te ríes: 1 trago.",
+  "Cuenta tu última vergüenza en 20 segundos. Si no llegas: 2 tragos.",
+  "Recita el abecedario al revés. Si fallas: 2 tragos.",
+  "10 sentadillas, ya. Si paras antes: 1 trago.",
+  "Confiesa la última mentira que has dicho. Si el grupo no se la cree: 1 trago.",
+  "Llama a un contacto random y dile algo random. Si cuelgan antes de 10 seg: 1 trago.",
+  "Habla 20 segundos sin usar la letra A. Cada fallo, 1 sorbo.",
+  "Cuenta hasta 20 saltándote los múltiplos de 3. Si fallas: 2 tragos.",
+  "Recita 7 marcas de cerveza. Si fallas: bébete una entera.",
+  "Freestyle de 20 segundos sobre el grupo. Si no rima al menos 3 veces: 1 trago.",
+  "Mira al de la derecha 15 segundos sin reírte. Si te ríes: 1 chupito.",
+  "Imita a un famoso. Si nadie adivina: 2 tragos.",
+  "Inventa un piropo al de tu derecha. Si no convences al grupo: 1 trago.",
+  "Habla con acento argentino 30 seg. Si pierdes el acento: 1 trago.",
+  "Bébete medio vaso. Sin más. Hoy te toca a ti.",
+  "Confiesa un secreto pequeño. Si te niegas: 2 chupitos.",
+  "20 nombres de tía Y de tío sin repetir. Si te quedas en blanco: 1 trago.",
+  "Brindis improvisado de 15 segundos. Si no convence al grupo: 1 trago.",
+  "Inventa una canción de 10 segundos sobre el de tu izquierda. Si no rima: 1 trago.",
+  "Elige a alguien del grupo. Los dos bebéis 1 trago.",
+  "Quien diga primero 'beber' bebe. Tú empiezas la trampa, voluntario.",
+  "Termina lo que tengas en el vaso. Hoy es tu día.",
+  "Recita los 7 enanitos. 1 trago por cada uno que te dejes.",
+  "Cuenta una mentira gorda. Si el grupo la pilla: 2 tragos.",
+  "Confiesa tu última vergüenza. Si no convence al grupo: 1 trago.",
+  "Brindis dedicado al de tu derecha. Si suena soso, ambos bebéis.",
+  "Aguanta 10 segundos en plancha. Si caes antes: 2 tragos.",
+  "Cuéntales tu peor cita. Si dura menos de 30 seg: 1 trago.",
+  "Señala a alguien del grupo. Esa persona bebe contigo. Punto.",
+  "Confiesa cuántas copas llevas. Si mientes y el grupo lo nota: doble."
+];
+
+const WILDCARDS = [
+  "TODOS CAMBIAN DE SITIO. YA.",
+  "Brindad por la persona más cuestionable de la noche.",
+  "Selfie de grupo. 5, 4, 3...",
+  "Todos confiesan a la vez su emoji más usado.",
+  "Decid a la vez una palabra que defina al de la derecha.",
+  "Brindis improvisado por algo del último mes.",
+  "Cada uno canta 5 segundos de la canción que tiene en la cabeza ahora mismo.",
+  "Todos cuentan en 5 segundos la última cosa que les ha hecho llorar de risa.",
+  "Enseñad todos la última foto del carrete al de la izquierda.",
+  "Cerrad los ojos. A la de tres, señalad a la persona con la que más confianza tenéis del grupo.",
+  "Todos digan 'te quiero' al de la derecha. Sin reír.",
+  "El de la izquierda hace de comentarista deportivo de tu día. 20 segundos.",
+  "Cambia de asiento con la persona más lejana a ti.",
+  "Imitad todos a la vez al del medio. 5 segundos.",
+  "Brindis silencioso. Solo con gestos.",
+  "Todos hacen su mejor cara de selfie de Instagram. Foto mental.",
+  "Confesad a la vez cuántas horas habéis dormido esta semana.",
+  "El más alto del grupo se levanta y declara su lema de vida.",
+  "Todos enseñan la batería del móvil. El que tenga menos, hace un brindis.",
+  "Cuenta atrás de 5: todos dicen 'AMÉN' bien fuerte.",
+  "Pásale el móvil al de tu izquierda. Él/ella elige al siguiente jugador.",
+  "Todos cantan a la vez 'Vivir mi vida' durante 5 segundos. YA.",
+  "El de la izquierda te dice tu horóscopo inventado de hoy.",
+  "Todos enseñan el último audio enviado por WhatsApp. Sin abrir.",
+  "Cada uno dice en una palabra cómo se siente esta noche.",
+  "Todos a la vez: vuestro plato favorito en 3 segundos.",
+  "Mirad al techo durante 10 segundos en silencio absoluto.",
+  "Cada uno dice qué animal sería el de su derecha. A la de tres.",
+  "Bailad sin música durante 10 segundos como si no hubiera nadie mirando.",
+  "Todos hacen el ruido que hacen cuando se levantan por la mañana."
+];
+
+const AVATARS = [
+  "🦊","🐙","🦄","🐉","🦋","🐯","🦁",
+  "🐺","🦅","🦜","🐢","🦎","🦒","🐧",
+  "🦝","🐨","🐼","🦘","🦩","🦔","🦝",
+  "🐹","🦖","🐸","🐰","🐱","🐶","🐭",
+  "🦆","🦀","🦌","🦡","🦢","🐝"
+];
+
+const COLORS = [
+  "linear-gradient(135deg, #ff2e9a, #c91c75)",
+  "linear-gradient(135deg, #00e8ff, #0098c9)",
+  "linear-gradient(135deg, #c8ff00, #8bc900)",
+  "linear-gradient(135deg, #ff9d3c, #e8590c)",
+  "linear-gradient(135deg, #a855f7, #6b21a8)",
+  "linear-gradient(135deg, #ffd23f, #d4a000)",
+  "linear-gradient(135deg, #14e8a3, #0d9668)",
+  "linear-gradient(135deg, #ff5a5a, #c41e3a)",
+  "linear-gradient(135deg, #5b8def, #2d5acc)",
+  "linear-gradient(135deg, #f97e8e, #d63864)",
+  "linear-gradient(135deg, #4dd0e1, #0097a7)",
+  "linear-gradient(135deg, #b388ff, #7e57c2)"
+];
+
+const INTRO_LINES = [
+  "Que empiece el espectáculo",
+  "Esto va a ir bien... o terrible",
+  "Sin secretos esta noche",
+  "Lo que se diga aquí se queda aquí (mentira)",
+  "Preparad excusas",
+  "Hora de saber demasiado los unos de los otros"
+];
+
+/* ============================== STATE ============================== */
+
+const STORAGE_KEY = "confesionario_v1";
+const PREFS_KEY = "confesionario_prefs_v1";
+
+const prefs = {
+  hasOnboarded: false,
+  acceptedAdultWarning: false,
+  recentQuestions: [],
+  recentConfessions: [],
+  recentChallenges: [],
+  recentWildcards: [],
+  recentMinis: [],
+  stats: { sessionsPlayed: 0, skippedQuestions: {}, completedAt: [] },
+  vibration: true,
+  sound: true
+};
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (raw) Object.assign(prefs, JSON.parse(raw));
+  } catch (e) {}
+}
+function savePrefs() {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+}
+function trackSkip(text) {
+  if (!text) return;
+  prefs.stats.skippedQuestions[text] = (prefs.stats.skippedQuestions[text] || 0) + 1;
+  savePrefs();
+}
+function pushRecent(key, text) {
+  const list = prefs[key];
+  if (!list) return;
+  const idx = list.indexOf(text);
+  if (idx >= 0) list.splice(idx, 1);
+  list.unshift(text);
+  if (list.length > 80) list.length = 80;
+  savePrefs();
+}
+
+const state = {
+  screen: "splash",
+  players: [],
+  durationMin: 30,
+  mode: "fiesta",
+  drinking: null,
+  bachelorPack: false,
+  vibration: true,
+  sound: true,
+  miniTargets: new Set(),
+  miniChallenge: null,
+  startTime: 0,
+  endTime: 0,
+  roundIndex: 0,
+  intensity: "suave",
+  currentType: null,
+  used: { questions: new Set(), confessions: new Set(), challenges: new Set(), wildcards: new Set() },
+  voting: null,
+  confession: null,
+  challenge: null,
+  allConfessions: [],
+  history: []
+};
+
+function buzz(pattern) {
+  if (!state.vibration) return;
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+}
+const haptic = {
+  tap:       () => buzz(10),
+  pick:      () => buzz(20),
+  reveal:    () => buzz([0, 60, 40, 60, 40, 200]),
+  win:       () => buzz([0, 80, 50, 140, 50, 200]),
+  loss:      () => buzz([0, 40, 60, 40]),
+  fanfare:   () => buzz([0, 30, 30, 30, 30, 120]),
+  wildcard:  () => buzz([0, 40, 30, 40, 30, 40]),
+  miniIntro: () => buzz([0, 60, 100, 60, 100, 120]),
+  warn:      () => buzz(40),
+  end:       () => buzz([0, 200, 80, 200, 80, 500])
+};
+
+let _ac = null;
+function ac() {
+  if (_ac) return _ac;
+  try { _ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  return _ac;
+}
+function tone(freq, dur, type = "sine", vol = 0.18, startOffset = 0) {
+  if (!state.sound) return;
+  const c = ac(); if (!c) return;
+  if (c.state === "suspended") c.resume();
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type;
+  const t0 = c.currentTime + startOffset;
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+function sweep(f0, f1, dur, type = "sawtooth", vol = 0.08) {
+  if (!state.sound) return;
+  const c = ac(); if (!c) return;
+  if (c.state === "suspended") c.resume();
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type;
+  const t0 = c.currentTime;
+  o.frequency.setValueAtTime(f0, t0);
+  o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+function noiseBurst(dur = 0.25, vol = 0.12, f0 = 1400, f1 = 300) {
+  if (!state.sound) return;
+  const c = ac(); if (!c) return;
+  if (c.state === "suspended") c.resume();
+  const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const flt = c.createBiquadFilter(); flt.type = "bandpass"; flt.Q.value = 1.5;
+  const t0 = c.currentTime;
+  flt.frequency.setValueAtTime(f0, t0);
+  flt.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(flt).connect(g).connect(c.destination);
+  src.start(t0);
+}
+const sfx = {
+  tap:    () => tone(660, 0.06, "square", 0.08),
+  pick:   () => tone(880, 0.08, "triangle", 0.12),
+  click:  () => tone(440, 0.04, "square", 0.07),
+  reveal: () => sweep(180, 900, 0.6, "sawtooth", 0.07),
+  woosh:  () => noiseBurst(0.25, 0.1, 1500, 200),
+  win:    () => {
+    tone(523, 0.12, "triangle", 0.18, 0);
+    tone(659, 0.12, "triangle", 0.18, 0.10);
+    tone(784, 0.12, "triangle", 0.18, 0.20);
+    tone(1047, 0.35, "triangle", 0.22, 0.30);
+  },
+  fanfare: () => {
+    tone(392, 0.1, "square", 0.12, 0);
+    tone(523, 0.1, "square", 0.12, 0.10);
+    tone(659, 0.1, "square", 0.12, 0.20);
+    tone(784, 0.4, "square", 0.16, 0.30);
+  },
+  ding:   () => { tone(1320, 0.08, "sine", 0.15); tone(1760, 0.12, "sine", 0.12, 0.05); },
+  buzz:   () => tone(140, 0.18, "sawtooth", 0.1),
+  wildcard: () => { sweep(500, 1500, 0.25, "sawtooth", 0.1); tone(1500, 0.15, "sine", 0.18, 0.25); }
+};
+
+function save() {
+  try {
+    const safe = { ...state,
+      used: {
+        questions: [...state.used.questions],
+        confessions: [...state.used.confessions],
+        challenges: [...state.used.challenges],
+        wildcards: [...(state.used.wildcards || [])]
+      },
+      miniTargets: [...(state.miniTargets || [])]
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
+  } catch (e) {}
+}
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    obj.used = {
+      questions: new Set(obj.used?.questions || []),
+      confessions: new Set(obj.used?.confessions || []),
+      challenges: new Set(obj.used?.challenges || []),
+      wildcards: new Set(obj.used?.wildcards || [])
+    };
+    obj.miniTargets = new Set(obj.miniTargets || []);
+    return obj;
+  } catch (e) { return null; }
+}
+function clearSaved() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
+
+/* ============================== UTILS ============================== */
+
+const $app = document.getElementById("app");
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const k in props) {
+    if (k === "class") node.className = props[k];
+    else if (k === "style") node.style.cssText = props[k];
+    else if (k === "on") for (const ev in props.on) node.addEventListener(ev, props.on[ev]);
+    else if (k === "text") node.textContent = props[k];
+    else if (k === "html") node.innerHTML = props[k];
+    else if (k in node) node[k] = props[k];
+    else node.setAttribute(k, props[k]);
+  }
+  for (const c of children) {
+    if (c == null || c === false) continue;
+    node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return node;
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffled(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function initials(name) {
+  const parts = name.trim().split(/\s+/);
+  return (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+}
+function randomAvatar(exclude = []) {
+  const free = AVATARS.filter(a => !exclude.includes(a));
+  return pick(free.length ? free : AVATARS);
+}
+function elapsedMin() { return (Date.now() - state.startTime) / 60000; }
+function timeLeftMs() { return Math.max(0, state.endTime - Date.now()); }
+function fmtTime(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function avatar(player, size = "") {
+  return el("div", {
+    class: "avatar " + size,
+    style: `background: ${player.color};`,
+    text: player.emoji || initials(player.name)
+  });
+}
+
+function nameEl(player) {
+  return el("div", { class: "row", style: "gap: 10px;" },
+    avatar(player),
+    el("div", { class: "name", text: player.name, style: "font-size: 19px; font-weight: 700;" })
+  );
+}
+
+function confetti(n = 30, origin) {
+  const colors = ["#ff2e9a", "#00e8ff", "#c8ff00", "#ff9d3c", "#ffd23f", "#a855f7", "#ff6b35"];
+  const shapes = ["rect", "rect", "circle", "tri"];
+  const ox = origin ? origin.x : window.innerWidth / 2;
+  const oy = origin ? origin.y : window.innerHeight * 0.45;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("div");
+    const shape = pick(shapes);
+    c.className = "confetti " + shape;
+    const size = 6 + Math.random() * 8;
+    const w = shape === "rect" ? size * (1.2 + Math.random() * 0.8) : size;
+    c.style.width = w + "px";
+    c.style.height = size + "px";
+    c.style.left = ox + "px";
+    c.style.top = oy + "px";
+    c.style.background = pick(colors);
+    const angle = (Math.random() * Math.PI * 2);
+    const power = 120 + Math.random() * 260;
+    c.style.setProperty("--dx", (Math.cos(angle) * power) + "px");
+    c.style.setProperty("--dy", (Math.sin(angle) * power - 80) + "px");
+    c.style.setProperty("--rot", (Math.random() * 360) + "deg");
+    c.style.setProperty("--rotEnd", ((Math.random() < .5 ? -1 : 1) * (540 + Math.random() * 540)) + "deg");
+    const dur = 2.2 + Math.random() * 1.4;
+    c.style.animation = `confettiBurst ${dur}s cubic-bezier(.18, .65, .35, 1) ${Math.random() * .15}s forwards`;
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), (dur + .5) * 1000);
+  }
+}
+function confettiFromEvent(e, n = 30) {
+  if (e && (e.clientX != null || (e.touches && e.touches[0]))) {
+    const t = e.touches ? e.touches[0] : e;
+    confetti(n, { x: t.clientX, y: t.clientY });
+  } else {
+    confetti(n);
+  }
+}
+
+/* ============================== ROUND LOGIC ============================== */
+
+function computeIntensity() {
+  if (state.endTime === 0) return "suave";
+  const total = (state.endTime - state.startTime);
+  const done = total - timeLeftMs();
+  const ratio = total > 0 ? done / total : 0;
+  if (ratio < .33) return "suave";
+  if (ratio < .7) return "medio";
+  return "picante";
+}
+
+function pickIntensity() {
+  if (state.mode === "familia") {
+    state.intensity = "suave";
+    return "suave";
+  }
+  if (state.mode === "sinfiltros") {
+    state.intensity = "picante";
+    const r = Math.random();
+    return r < .15 ? "suave" : (r < .45 ? "medio" : "picante");
+  }
+  const t = computeIntensity();
+  state.intensity = t;
+  const r = Math.random();
+  if (t === "suave") return r < .75 ? "suave" : "medio";
+  if (t === "medio") return r < .25 ? "suave" : (r < .75 ? "medio" : "picante");
+  return r < .3 ? "medio" : "picante";
+}
+
+function pickFromPool(pool, recentList) {
+  if (pool.length === 0) return null;
+  const fresh = pool.filter(x => !recentList.includes(typeof x === "string" ? x : x.text));
+  return pick(fresh.length ? fresh : pool);
+}
+
+function pickQuestion() {
+  const intensity = pickIntensity();
+  let base = QUESTIONS[intensity];
+  if (state.bachelorPack) base = base.concat(BACHELOR_QUESTIONS[intensity] || []);
+  const pool = base.filter(q => !state.used.questions.has(q));
+  if (pool.length === 0) {
+    state.used.questions = new Set();
+    return pickQuestion();
+  }
+  const q = pickFromPool(pool, prefs.recentQuestions);
+  state.used.questions.add(q);
+  pushRecent("recentQuestions", q);
+  return { q, intensity };
+}
+
+function pickConfession() {
+  const intensity = pickIntensity();
+  let base = CONFESSION_PROMPTS[intensity];
+  if (state.bachelorPack) base = base.concat(BACHELOR_CONFESSIONS[intensity] || []);
+  const pool = base.filter(q => !state.used.confessions.has(q));
+  if (pool.length === 0) {
+    state.used.confessions = new Set();
+    return pickConfession();
+  }
+  const q = pickFromPool(pool, prefs.recentConfessions);
+  state.used.confessions.add(q);
+  pushRecent("recentConfessions", q);
+  return { prompt: q, intensity };
+}
+
+function pickWildcard() {
+  let base = WILDCARDS;
+  if (state.bachelorPack) base = base.concat(BACHELOR_WILDCARDS);
+  const pool = base.filter(w => !state.used.wildcards.has(w));
+  if (pool.length === 0) { state.used.wildcards = new Set(); return pickWildcard(); }
+  const w = pickFromPool(pool, prefs.recentWildcards);
+  state.used.wildcards.add(w);
+  pushRecent("recentWildcards", w);
+  return w;
+}
+
+function pickChallenge() {
+  const intensity = pickIntensity();
+  let base = CHALLENGES[intensity];
+  if (state.bachelorPack) base = base.concat(BACHELOR_CHALLENGES[intensity] || []);
+  const pool = base.filter(c => !state.used.challenges.has(c.text));
+  if (pool.length === 0) {
+    state.used.challenges = new Set();
+    return pickChallenge();
+  }
+  const c = pickFromPool(pool, prefs.recentChallenges);
+  state.used.challenges.add(c.text);
+  pushRecent("recentChallenges", c.text);
+  return { ...c, intensity };
+}
+
+function nextRound() {
+  if (timeLeftMs() <= 0) { state.screen = "wrapped"; render(); return; }
+
+  const last = state.history[state.history.length - 1];
+  const lastWasFull = last && (last.type === "voting" || last.type === "confession");
+  const modeHasMinis = state.mode === "fiesta" || state.mode === "sinfiltros";
+  const miniAvailable = state.miniTargets.size < state.players.length;
+  if (lastWasFull && modeHasMinis && miniAvailable) {
+    setupMiniChallenge();
+    return;
+  }
+
+  state.roundIndex++;
+  if (state.roundIndex > 1 && state.roundIndex % 5 === 0 && state.mode !== "familia") {
+    state.doubleOrNothing = true;
+  }
+
+  let type;
+  if (state.roundIndex === 1) {
+    type = "voting";
+  } else {
+    const last = state.history[state.history.length - 1]?.type;
+    const last2 = state.history[state.history.length - 2]?.type;
+    if (state.roundIndex > 2 && last !== "wildcard" && Math.random() < .14) {
+      type = "wildcard";
+    } else {
+      const r = Math.random();
+      if (r < .5) type = "voting";
+      else if (r < .8) type = "confession";
+      else type = "challenge";
+      if (type === last && type === last2) {
+        type = type === "voting" ? "confession" : "voting";
+      }
+      if (state.players.length < 4 && type === "confession" && Math.random() < .5) type = "voting";
+    }
+  }
+
+  if (type === "voting") setupVoting();
+  else if (type === "confession") setupConfession();
+  else if (type === "challenge") setupChallenge();
+  else setupWildcard();
+}
+
+function setupWildcard() {
+  state.currentType = "wildcard";
+  state.wildcard = { text: pickWildcard() };
+  state.screen = "wildcard";
+  haptic.wildcard();
+  sfx.wildcard();
+  save(); render();
+}
+
+function setupMiniChallenge() {
+  const available = state.players.filter(p => !state.miniTargets.has(p.id));
+  const target = pick(available);
+  state.miniTargets.add(target.id);
+  const pool = state.drinking ? MINI_DRINK : MINI_DRY;
+  state.currentType = "mini";
+  state.miniChallenge = { targetId: target.id, text: pickFromPool(pool, prefs.recentMinis) };
+  pushRecent("recentMinis", state.miniChallenge.text);
+  state.screen = "miniIntro";
+  haptic.miniIntro();
+  sfx.wildcard();
+  save(); render();
+}
+
+function screenMiniIntro() {
+  const m = state.miniChallenge;
+  const player = state.players.find(p => p.id === m.targetId);
+  const remaining = state.players.length - state.miniTargets.size;
+  return el("div", { class: "screen pass-screen" },
+    topBar({ skip: skipRound }),
+    el("div", { class: "center" },
+      el("div", { class: "subtitle", style: "color: #00e8ff; letter-spacing: 5px; font-size: 13px;", text: state.drinking ? "RETO PERSONAL · CON CONSECUENCIAS" : "RETO PERSONAL" }),
+      avatar(player, "xl"),
+      el("h2", { text: "Le toca a " + player.name }),
+      el("p", { style: "max-width: 320px;", text: "Solo " + player.name + ". Los demás miran y juzgan." }),
+      el("p", { class: "hint", style: "margin-top: 6px;", text: remaining === 0 ? "Último jugador sin reto" : remaining + " jugador" + (remaining === 1 ? "" : "es") + " sin reto todavía" })
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn cyan huge", on: { click: () => { sfx.tap(); state.screen = "miniChallenge"; render(); } } }, "Ver el reto")
+    )
+  );
+}
+
+function screenMiniChallenge() {
+  const m = state.miniChallenge;
+  const player = state.players.find(p => p.id === m.targetId);
+  return el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "stack", style: "margin: 12px 0 18px;" },
+      el("div", { class: "row", style: "gap: 12px; align-items: center; margin-bottom: 8px;" },
+        avatar(player),
+        el("div", null,
+          el("div", { style: "font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .6;", text: "RETO PARA" }),
+          el("div", { style: "font-size: 22px; font-weight: 800;", text: player.name })
+        )
+      ),
+      el("div", { class: "question-card", style: "background: linear-gradient(135deg, rgba(0, 232, 255, .15), rgba(168, 85, 247, .12)); border-color: rgba(0, 232, 255, .5);" },
+        el("div", { class: "label", text: state.drinking ? "HAZLO · O BEBE" : "ADELANTE" }),
+        el("div", { class: "question-text", text: m.text })
+      )
+    ),
+    el("div", { class: "spacer" }),
+    el("div", { class: "stack" },
+      el("button", { class: "btn lime huge", on: { click: () => {
+        sfx.win();
+        confetti(14);
+        state.history.push({ type: "mini", targetId: m.targetId, text: m.text, drinking: state.drinking });
+        const p = state.players.find(x => x.id === m.targetId);
+        if (p) p.score += 1;
+        nextRound();
+      } } }, "Hecho · siguiente"),
+      state.drinking
+        ? el("button", { class: "btn ghost", on: { click: () => {
+          sfx.buzz();
+          state.history.push({ type: "mini", targetId: m.targetId, text: m.text, drinking: true, refused: true });
+          nextRound();
+        } } }, "Bebió, salta")
+        : el("button", { class: "btn ghost", on: { click: () => {
+          sfx.woosh();
+          state.history.push({ type: "mini", targetId: m.targetId, text: m.text, refused: true });
+          nextRound();
+        } } }, "Se rajó, salta")
+    )
+  );
+}
+
+function setupVoting() {
+  const { q, intensity } = pickQuestion();
+  state.currentType = "voting";
+  state.voting = {
+    question: q,
+    intensity,
+    order: shuffled(state.players.map(p => p.id)),
+    turn: 0,
+    votes: {},
+    revealed: false,
+    doubleOrNothing: state.doubleOrNothing
+  };
+  state.doubleOrNothing = false;
+  state.screen = "votePass";
+  save(); render();
+}
+
+function setupConfession() {
+  const { prompt, intensity } = pickConfession();
+  state.currentType = "confession";
+  state.confession = {
+    prompt,
+    intensity,
+    order: shuffled(state.players.map(p => p.id)),
+    turn: 0,
+    entries: [],
+    revealOrder: [],
+    revealIdx: 0,
+    revealedAuthor: false
+  };
+  state.screen = "confessionPass";
+  save(); render();
+}
+
+function setupChallenge() {
+  let ch = pickChallenge();
+  if (ch.type === "duel" && state.players.length < 2) ch = { ...ch, type: "group" };
+  const shuf = shuffled(state.players.map(p => p.id));
+  state.currentType = "challenge";
+  state.challenge = {
+    ...ch,
+    pair: ch.type === "duel" ? shuf.slice(0, 2) : null
+  };
+  state.screen = ch.type === "duel" ? "challengeIntro" : "challengeGroup";
+  save(); render();
+}
+
+/* ============================== TOP BAR ============================== */
+
+function topBar(opts = {}) {
+  const ms = timeLeftMs();
+  const warn = ms < 60000;
+  const skipBtn = opts.skip
+    ? el("button", { class: "btn small ghost", style: "padding: 6px 12px; font-size: 12px; letter-spacing: 1px;", on: { click: () => { opts.skip(); } } }, "SALTAR")
+    : null;
+  const gearBtn = el("button", { class: "icon-btn", on: { click: () => { sfx.click(); state.showSettings = true; render(); } } }, "≡");
+  return el("div", { class: "top" },
+    el("div", { class: "intensity-bar" },
+      el("span", { text: "INTENSIDAD" }),
+      el("div", { class: `intensity-dot on suave` }),
+      el("div", { class: `intensity-dot ${state.intensity !== "suave" ? "on " + state.intensity : ""}` }),
+      el("div", { class: `intensity-dot ${state.intensity === "picante" ? "on picante" : ""}` })
+    ),
+    el("div", { class: "row", style: "gap: 8px;" },
+      gearBtn,
+      skipBtn,
+      el("div", { class: "timer-chip" + (warn ? " warn" : ""), text: fmtTime(ms) })
+    )
+  );
+}
+
+function skipRound() {
+  haptic.tap();
+  sfx.woosh();
+  const last = state.history[state.history.length - 1];
+  let skippedText = null;
+  if (state.currentType === "voting" && state.voting) skippedText = state.voting.question;
+  else if (state.currentType === "confession" && state.confession) skippedText = state.confession.prompt;
+  else if (state.currentType === "challenge" && state.challenge) skippedText = state.challenge.text;
+  else if (state.currentType === "wildcard" && state.wildcard) skippedText = state.wildcard.text;
+  else if (state.currentType === "mini" && state.miniChallenge) skippedText = state.miniChallenge.text;
+  if (skippedText) trackSkip(skippedText);
+  nextRound();
+}
+
+let _quitConfirm = false;
+function renderOverlay() {
+  if (!state.showSettings) return;
+  const close = () => { _quitConfirm = false; state.showSettings = false; sfx.click(); render(); };
+  const toggle = (key) => { state[key] = !state[key]; prefs[key] = state[key]; savePrefs(); sfx.click(); save(); render(); };
+  const overlay = el("div", { class: "overlay", on: { click: (e) => { if (e.currentTarget === e.target) close(); } } },
+    el("div", { class: "overlay-card", on: { click: (e) => e.stopPropagation() } },
+      el("div", { class: "row", style: "justify-content: space-between; align-items: baseline; margin-bottom: 8px;" },
+        el("h3", { text: "Ajustes" }),
+        el("button", { class: "icon-btn", on: { click: close } }, "×")
+      ),
+      el("div", { class: "toggle-row", on: { click: () => toggle("vibration") } },
+        el("div", { class: "grow" },
+          el("div", { style: "font-weight: 700; font-size: 17px;", text: "Vibración" }),
+          el("div", { style: "font-size: 13px; opacity: .55; margin-top: 2px;", text: "Pequeñas vibraciones en momentos clave" })
+        ),
+        el("div", { class: "toggle" + (state.vibration ? " on" : "") })
+      ),
+      el("div", { class: "toggle-row", on: { click: () => toggle("sound") } },
+        el("div", { class: "grow" },
+          el("div", { style: "font-weight: 700; font-size: 17px;", text: "Sonido" }),
+          el("div", { style: "font-size: 13px; opacity: .55; margin-top: 2px;", text: "Efectos durante el juego" })
+        ),
+        el("div", { class: "toggle" + (state.sound ? " on" : "") })
+      ),
+      ["splash", "setup", "duration", "mode", "rules", "wrapped"].includes(state.screen) ? null :
+      el("div", { style: "margin-top: 20px;" },
+        el("button", {
+          class: "btn " + (_quitConfirm ? "" : "dark"),
+          on: { click: () => {
+            if (!_quitConfirm) { _quitConfirm = true; sfx.click(); render(); return; }
+            clearSaved();
+            state.players = [];
+            state.showSettings = false;
+            state.screen = "splash";
+            _quitConfirm = false;
+            sfx.woosh();
+            render();
+          } }
+        }, _quitConfirm ? "¿Seguro? Toca otra vez para salir" : "Salir de la partida")
+      ),
+      el("p", { class: "hint", style: "margin-top: 16px;", text: "v1.0.0 · Confesionario" })
+    )
+  );
+  document.body.appendChild(overlay);
+}
+
+function progressBar() {
+  const total = state.endTime - state.startTime;
+  const done = total - timeLeftMs();
+  const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
+  return el("div", { class: "progress-bar" },
+    el("div", { class: "progress-fill", style: `width: ${pct}%;` })
+  );
+}
+
+function scoreboard() {
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  return el("div", { class: "scoreboard" },
+    ...sorted.map(p => el("div", { class: "score-pill" },
+      avatar(p),
+      el("span", { text: p.name }),
+      el("span", { class: "pts", text: p.score })
+    ))
+  );
+}
+
+/* ============================== SCREENS ============================== */
+
+function screenOnboarding() {
+  const steps = [
+    { kicker: "1 DE 3", title: "Un solo móvil", body: "Confesionario se juega pasando un único móvil entre 3 y 12 personas. No hace falta que cada uno tenga el suyo." },
+    { kicker: "2 DE 3", title: "Tres tipos de rondas", body: "Votaciones secretas, confesiones anónimas y retos en vivo. Entre rondas, retos personales para un jugador al azar (cada uno solo una vez)." },
+    { kicker: "3 DE 3", title: "Lo que se diga aquí...", body: "Nada sale de este móvil. Cero registro, cero internet, cero anuncios. Lo que se confiese aquí, se queda aquí. (O sí.)" }
+  ];
+  if (state.onboardingStep == null) state.onboardingStep = 0;
+  const step = steps[state.onboardingStep];
+  const isLast = state.onboardingStep === steps.length - 1;
+  return el("div", { class: "screen" },
+    el("div", { class: "center" },
+      el("small", { text: step.kicker }),
+      el("h1", { style: "font-size: 42px; letter-spacing: -1.5px; max-width: 340px;", text: step.title }),
+      el("p", { style: "max-width: 340px; line-height: 1.5; opacity: .85;", text: step.body }),
+      el("div", { class: "row", style: "gap: 6px; margin-top: 18px;" },
+        ...steps.map((_, i) =>
+          el("div", {
+            style: `width: ${i === state.onboardingStep ? 28 : 8}px; height: 8px; border-radius: 4px; background: ${i === state.onboardingStep ? "#ff2e9a" : "rgba(255,255,255,.2)"}; transition: width .3s ease;`
+          })
+        )
+      )
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: () => {
+        sfx.tap();
+        if (isLast) {
+          prefs.hasOnboarded = true;
+          savePrefs();
+          state.onboardingStep = 0;
+          state.screen = "splash";
+        } else {
+          state.onboardingStep++;
+        }
+        render();
+      } } }, isLast ? "Empezar" : "Siguiente"),
+      !isLast ? el("button", { class: "btn ghost", on: { click: () => {
+        sfx.click();
+        prefs.hasOnboarded = true;
+        savePrefs();
+        state.onboardingStep = 0;
+        state.screen = "splash";
+        render();
+      } } }, "Saltar") : null
+    )
+  );
+}
+
+function screenSplash() {
+  const continueBtn = loadSaved()
+    ? el("button", { class: "btn ghost", on: { click: resumeGame } }, "Continuar partida anterior")
+    : null;
+
+  return el("div", { class: "screen" },
+    el("div", { class: "center" },
+      el("img", { src: "assets/portada.png", alt: "Confesionario", style: "width: 100%; max-width: 360px; height: auto; border-radius: 24px; box-shadow: 0 20px 60px rgba(255, 46, 154, .35), 0 0 0 1px rgba(255, 255, 255, .06);" }),
+      el("p", { style: "max-width: 320px; font-size: 17px; opacity: .85;", text: "Un móvil. Tu grupo. Lo que se diga aquí, no sale de aquí. (O sí.)" })
+    ),
+    el("div", { class: "stack", style: "padding-bottom: 12px;" },
+      el("button", { class: "btn huge", on: { click: () => { sfx.tap(); clearSaved(); state.players = []; state.screen = "setup"; render(); } } }, "EMPEZAR"),
+      continueBtn,
+      el("button", { class: "btn ghost", on: { click: () => { sfx.tap(); state.screen = "rules"; render(); } } }, "Cómo se juega"),
+      el("p", { class: "hint", text: "3 a 12 personas · un solo móvil" })
+    )
+  );
+}
+
+function screenRules() {
+  const block = (title, body) => el("div", { class: "wrapped-stat" },
+    el("div", { class: "lbl", text: title }),
+    el("p", { style: "font-size: 15px; line-height: 1.5; margin-top: 4px;", text: body })
+  );
+  return el("div", { class: "screen" },
+    el("div", { class: "stack", style: "margin-bottom: 14px;" },
+      el("small", { text: "CÓMO SE JUEGA" }),
+      el("h2", { text: "Tres tipos de rondas" })
+    ),
+    el("div", { class: "stack" },
+      block("¿Quién es más probable que...?", "El móvil va pasando. Cada uno vota en secreto a un jugador. La app revela al más votado con drumroll y le da +3 puntos."),
+      block("Confesión anónima", "Cada uno escribe en secreto sobre el prompt. Luego se leen al azar y el grupo intenta adivinar quién escribió cada una antes de que se revele al autor."),
+      block("Reto en vivo", "Se sortean 2 personas y un reto. Lo hacen delante del grupo y la app pregunta quién ganó. +2 puntos al ganador."),
+      block("Reto personal", "Entre rondas, un jugador al azar recibe un reto individual. Cada uno solo puede ser elegido una vez. Si vais a beber, los retos vienen con consecuencias líquidas."),
+      block("Modos", "Familia: solo suave, sin alcohol. Pre-fiesta: sube de intensidad con el tiempo. Sin filtros: directo al grano."),
+      block("Al final", "Un resumen estilo Wrapped con la persona más cuestionable, el rey/reina de retos y la confesión más jugosa de la noche.")
+    ),
+    el("div", { class: "spacer" }),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: () => { state.screen = "splash"; render(); } } }, "Entendido")
+    )
+  );
+}
+
+function screenSetup() {
+  const input = el("input", { type: "text", placeholder: "Nombre del/la valiente", maxlength: 18, autocomplete: "off", autocapitalize: "words" });
+  const add = () => {
+    const v = input.value.trim();
+    if (!v) return;
+    if (state.players.find(p => p.name.toLowerCase() === v.toLowerCase())) { input.value = ""; return; }
+    if (state.players.length >= 12) return;
+    const usedEmojis = state.players.map(p => p.emoji).filter(Boolean);
+    state.players.push({
+      id: Math.random().toString(36).slice(2),
+      name: v,
+      color: COLORS[state.players.length % COLORS.length],
+      emoji: randomAvatar(usedEmojis),
+      score: 0,
+      votesReceived: 0,
+      challengesWon: 0
+    });
+    sfx.pick();
+    input.value = "";
+    input.focus();
+    renderSetup();
+  };
+  const cycleAvatar = (p) => {
+    const used = state.players.filter(x => x.id !== p.id).map(x => x.emoji);
+    const free = AVATARS.filter(a => !used.includes(a) && a !== p.emoji);
+    p.emoji = pick(free.length ? free : AVATARS);
+    sfx.click();
+    renderSetup();
+  };
+  input.addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+
+  return el("div", { class: "screen" },
+    el("div", { class: "stack" },
+      el("small", { text: "PASO 1 DE 3" }),
+      el("h2", { text: "¿Quién juega esta noche?" }),
+      el("div", { class: "row" },
+        el("div", { class: "grow" }, input),
+        el("button", { class: "btn cyan", style: "width: auto; padding: 16px 22px;", on: { click: add } }, "+")
+      ),
+      state.players.length > 0
+        ? el("p", { class: "hint", style: "margin-top: 4px; text-align: left;", text: "Toca el avatar para cambiarlo" })
+        : null
+    ),
+    el("div", { class: "stack", style: "flex-direction: row; flex-wrap: wrap; gap: 8px; margin-top: 16px;" },
+      ...state.players.map(p =>
+        el("div", { class: "player-pill" },
+          el("button", { class: "avatar-btn", style: "padding: 0; background: none; border: none; cursor: pointer;", on: { click: () => cycleAvatar(p) } }, avatar(p)),
+          el("span", { text: p.name }),
+          el("button", { class: "x", text: "×", on: { click: () => { sfx.click(); state.players = state.players.filter(x => x.id !== p.id); renderSetup(); } } })
+        )
+      )
+    ),
+    el("div", { class: "spacer" }),
+    el("div", { class: "stack" },
+      el("p", { class: "hint", text: state.players.length < 3 ? `Faltan ${3 - state.players.length} jugador${state.players.length === 2 ? "" : "es"}` : `${state.players.length} en el ruedo` }),
+      el("button", {
+        class: "btn huge",
+        disabled: state.players.length < 3,
+        on: { click: () => { state.screen = "duration"; render(); } }
+      }, "Siguiente")
+    )
+  );
+}
+function renderSetup() { $app.innerHTML = ""; $app.appendChild(screenSetup()); }
+
+function screenDuration() {
+  const options = [
+    { min: 15, label: "Rapidita", sub: "Antes del taxi" },
+    { min: 30, label: "Equilibrio", sub: "Lo recomendable" },
+    { min: 45, label: "Sin prisa", sub: "Va a la cosa" },
+    { min: 60, label: "Maratón", sub: "Sin filtros" }
+  ];
+  const render = () => {
+    $app.innerHTML = "";
+    $app.appendChild(
+      el("div", { class: "screen" },
+        el("div", { class: "stack" },
+          el("small", { text: "PASO 2 DE 3" }),
+          el("h2", { text: "¿Cuánto rato tenéis?" }),
+          el("p", { text: "La intensidad sube según se acerca la hora de salir." })
+        ),
+        el("div", { class: "duration-grid", style: "margin-top: 24px;" },
+          ...options.map(o => el("button", {
+            class: "duration-card" + (state.durationMin === o.min ? " active" : ""),
+            on: { click: () => { state.durationMin = o.min; render(); } }
+          },
+            el("div", { class: "big", text: o.min }),
+            el("div", { class: "lbl", text: "min · " + o.label }),
+            el("div", { style: "font-size: 12px; opacity: .5; margin-top: 8px;", text: o.sub })
+          ))
+        ),
+        el("div", { class: "spacer" }),
+        el("div", { class: "stack" },
+          el("button", { class: "btn huge", on: { click: () => { state.screen = "mode"; window.render(); } } }, "Siguiente")
+        )
+      )
+    );
+  };
+  render();
+  return document.createDocumentFragment();
+}
+
+function screenMode() {
+  const options = [
+    { id: "familia", title: "Familia", sub: "Solo suave. Apto para cumples, cenas, niños mayores.", color: "#c8ff00" },
+    { id: "fiesta", title: "Pre-fiesta", sub: "Sube de intensidad según se acerca la hora de salir.", color: "#ff9d3c" },
+    { id: "sinfiltros", title: "Sin filtros", sub: "Directo al grano. Solo para grupos con confianza.", color: "#ff2e9a" }
+  ];
+  const r = () => {
+    $app.innerHTML = "";
+    $app.appendChild(
+      el("div", { class: "screen" },
+        el("div", { class: "stack" },
+          el("small", { text: "PASO 3 DE 3" }),
+          el("h2", { text: "¿Cuánta sal le ponemos?" })
+        ),
+        el("div", { class: "stack", style: "margin-top: 22px; gap: 14px;" },
+          ...options.map(o => el("button", {
+            class: "duration-card" + (state.mode === o.id ? " active" : ""),
+            style: "text-align: left; padding: 18px 20px;" + (state.mode === o.id ? ` border-color: ${o.color}; background: rgba(255,255,255,.06);` : ""),
+            on: { click: () => { state.mode = o.id; sfx.pick(); r(); } }
+          },
+            el("div", { class: "row", style: "gap: 10px; align-items: baseline;" },
+              el("div", { style: `width: 10px; height: 10px; border-radius: 50%; background: ${o.color}; box-shadow: 0 0 10px ${o.color};` }),
+              el("div", { class: "big", style: "font-size: 22px; font-weight: 900;", text: o.title })
+            ),
+            el("div", { style: "font-size: 14px; opacity: .7; margin-top: 6px; line-height: 1.35;", text: o.sub })
+          ))
+        ),
+        el("div", { style: "margin-top: 22px;" },
+          el("small", { text: "EXTRAS" }),
+          el("div", {
+            class: "toggle-row",
+            style: "margin-top: 8px; padding: 14px 16px; background: rgba(0,0,0,.25); border-radius: 14px; border: 1.5px solid rgba(255,255,255,.06);",
+            on: { click: () => { state.bachelorPack = !state.bachelorPack; sfx.click(); r(); } }
+          },
+            el("div", { class: "grow" },
+              el("div", { style: "font-weight: 700; font-size: 16px;", text: "Modo despedida" }),
+              el("div", { style: "font-size: 13px; opacity: .55; margin-top: 2px;", text: "Añade preguntas y retos específicos de despedida de soltero/a" })
+            ),
+            el("div", { class: "toggle" + (state.bachelorPack ? " on" : "") })
+          )
+        ),
+        el("div", { class: "spacer" }),
+        el("div", { class: "stack" },
+          el("button", { class: "btn huge", on: { click: () => {
+            sfx.tap();
+            if (state.mode === "familia") { startGame(); return; }
+            if (state.mode === "sinfiltros" && !prefs.acceptedAdultWarning) {
+              state.screen = "adultWarning";
+            } else {
+              state.screen = "drinking";
+            }
+            window.render();
+          } } }, "Siguiente")
+        )
+      )
+    );
+  };
+  r();
+  return document.createDocumentFragment();
+}
+
+function screenAdultWarning() {
+  return el("div", { class: "screen" },
+    el("div", { class: "center" },
+      el("div", { style: "font-size: 60px; line-height: 1; margin-bottom: 8px;", text: "18+" }),
+      el("h2", { style: "max-width: 340px;", text: "Aviso de contenido adulto" }),
+      el("p", { style: "max-width: 340px; opacity: .85; line-height: 1.55;", text: "El modo Sin filtros contiene preguntas explícitas sobre sexo, infidelidad y temas íntimos. Aseguraos de que todas las personas presentes están cómodas con este tipo de contenido." }),
+      el("p", { style: "max-width: 340px; opacity: .85; line-height: 1.55; margin-top: 6px;", text: "Si hay menores cerca o alguien no está cómodo, volved al modo Familia o Pre-fiesta." })
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: () => {
+        sfx.tap();
+        prefs.acceptedAdultWarning = true;
+        savePrefs();
+        state.screen = "drinking";
+        render();
+      } } }, "Adelante, todos somos adultos"),
+      el("button", { class: "btn ghost", on: { click: () => {
+        sfx.click();
+        state.screen = "mode";
+        render();
+      } } }, "Volver atrás")
+    )
+  );
+}
+
+function screenAskDrinking() {
+  return el("div", { class: "screen" },
+    el("div", { class: "stack", style: "margin-bottom: 8px;" },
+      el("small", { text: "ÚLTIMO DETALLE" }),
+      el("h2", { text: "¿Vais a beber esta noche?" }),
+      el("p", { style: "margin-top: 10px;", text: "Si decís que sí, los retos personales tienen consecuencias líquidas. Si no, son retos secos y tontos." })
+    ),
+    el("div", { class: "spacer" }),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: () => { sfx.pick(); state.drinking = true; startGame(); } } }, "Sí, vamos preparados"),
+      el("button", { class: "btn cyan huge", on: { click: () => { sfx.pick(); state.drinking = false; startGame(); } } }, "No, hoy sobrios"),
+      el("p", { class: "hint", style: "margin-top: 8px;", text: "Solo afecta a los retos personales entre rondas" })
+    )
+  );
+}
+
+function startGame() {
+  state.startTime = Date.now();
+  state.endTime = Date.now() + state.durationMin * 60 * 1000;
+  state.roundIndex = 0;
+  state.history = [];
+  state.allConfessions = [];
+  state.used = { questions: new Set(), confessions: new Set(), challenges: new Set(), wildcards: new Set() };
+  state.miniTargets = new Set();
+  state.miniChallenge = null;
+  state.doubleOrNothing = false;
+  prefs.stats.sessionsPlayed = (prefs.stats.sessionsPlayed || 0) + 1;
+  savePrefs();
+  for (const p of state.players) { p.score = 0; p.votesReceived = 0; p.challengesWon = 0; }
+  state.screen = "intro";
+  save(); render();
+}
+
+function screenIntro() {
+  const line = pick(INTRO_LINES);
+  return el("div", { class: "screen pass-screen" },
+    el("div", { class: "center" },
+      el("div", { class: "subtitle", text: state.durationMin + " MINUTOS · " + state.players.length + " JUGADORES" }),
+      el("h1", { class: "title-confesionario", text: "LISTOS" }),
+      el("p", { style: "max-width: 320px; font-size: 19px;", text: line }),
+      el("p", { class: "hint", style: "margin-top: 8px;", text: "Pasaos un solo móvil. Cada uno juega cuando le toque. Sin mirar lo que escriben los demás." })
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: nextRound } }, "¡Adelante!")
+    )
+  );
+}
+
+/* ---------- VOTING ---------- */
+
+function screenVotePass() {
+  const v = state.voting;
+  const player = state.players.find(p => p.id === v.order[v.turn]);
+  return el("div", { class: "screen pass-screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "center" },
+      el("small", { text: `RONDA ${state.roundIndex} · VOTACIÓN SECRETA` }),
+      avatar(player, "xl"),
+      el("h2", { text: "Pásale el móvil a " + player.name }),
+      el("p", { text: `Voto secreto (${v.turn + 1} de ${v.order.length}). Los demás, no miréis.` })
+    ),
+    el("button", { class: "btn huge", on: { click: () => { state.screen = "voteVote"; render(); } } },
+      "Soy " + player.name + ", dale")
+  );
+}
+
+function screenVoteVote() {
+  const v = state.voting;
+  const me = state.players.find(p => p.id === v.order[v.turn]);
+  const others = state.players;
+
+  return el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "stack", style: "margin: 16px 0 18px;" },
+      v.doubleOrNothing ? el("div", { style: "background: linear-gradient(135deg, #ffd23f, #ff9d3c); color: #1a0033; padding: 8px 14px; border-radius: 999px; font-weight: 900; font-size: 13px; letter-spacing: 2px; text-align: center; align-self: center; box-shadow: 0 0 24px rgba(255, 210, 63, .5); animation: pulse 1.8s ease-in-out infinite;", text: "DOBLE O NADA · X2 PUNTOS" }) : null,
+      el("div", { class: "question-card" + (v.doubleOrNothing ? " double" : "") },
+        el("div", { class: "label", text: "¿QUIÉN ES MÁS PROBABLE QUE...?" }),
+        el("div", { class: "question-text", text: v.question.replace(/^¿Quién es más probable que /i, "...").replace(/\?$/, "?") })
+      )
+    ),
+    el("p", { class: "hint", style: "margin-bottom: 12px;", text: "Tu voto, " + me.name + " (los demás, sin mirar)" }),
+    el("div", { class: "stack" },
+      ...others.map(p => el("button", { class: "vote-btn", on: { click: () => castVote(p.id) } },
+        avatar(p),
+        el("div", { class: "name", text: p.name })
+      ))
+    )
+  );
+}
+function castVote(targetId) {
+  const v = state.voting;
+  v.votes[v.order[v.turn]] = targetId;
+  v.turn++;
+  haptic.pick();
+  sfx.pick();
+  if (v.turn >= v.order.length) {
+    state.screen = "voteReveal";
+  } else {
+    state.screen = "votePass";
+  }
+  save(); render();
+}
+
+function screenVoteReveal() {
+  const v = state.voting;
+  const tally = {};
+  for (const voterId in v.votes) {
+    const t = v.votes[voterId];
+    tally[t] = (tally[t] || 0) + 1;
+  }
+  const max = Math.max(...Object.values(tally));
+  const winners = state.players.filter(p => tally[p.id] === max);
+  const winner = pick(winners);
+
+  const slot = el("div", { class: "reveal-slot", text: "..." });
+  const card = el("div", { class: "screen" },
+    topBar(),
+    el("div", { class: "center" },
+      el("div", { class: "question-card" },
+        el("div", { class: "label", text: "EL/LA MÁS VOTAD@" }),
+        el("div", { class: "question-text", text: v.question })
+      ),
+      slot,
+      el("div", { id: "reveal-results", style: "min-height: 60px;" })
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge dark", id: "next-btn", style: "opacity: .3; pointer-events: none;", text: "Siguiente ronda" })
+    )
+  );
+
+  setTimeout(() => {
+    let i = 0;
+    let speed = 60;
+    const cycle = () => {
+      const p = state.players[i % state.players.length];
+      slot.textContent = p.name.toUpperCase();
+      slot.style.color = "#fff";
+      sfx.click();
+      i++;
+      speed += 8;
+      if (speed < 280) {
+        setTimeout(cycle, speed);
+      } else {
+        slot.textContent = winner.name.toUpperCase();
+        slot.style.color = v.doubleOrNothing ? "#ffd23f" : "#ff2e9a";
+        slot.style.animation = "pop .4s ease, glow 2s ease-in-out infinite";
+        const pointsAwarded = v.doubleOrNothing ? 6 : 3;
+        winner.score += pointsAwarded;
+        winner.votesReceived += max;
+        confetti(v.doubleOrNothing ? 56 : 32);
+        haptic.reveal();
+        sfx.win();
+
+        const resultsBox = card.querySelector("#reveal-results");
+        const sortedResults = state.players
+          .filter(p => tally[p.id])
+          .sort((a, b) => tally[b.id] - tally[a.id]);
+        resultsBox.innerHTML = "";
+        const list = el("div", { class: "stack", style: "margin-top: 16px;" },
+          ...sortedResults.map(p =>
+            el("div", { class: "row", style: "background: rgba(0,0,0,.25); padding: 8px 14px; border-radius: 999px;" },
+              avatar(p),
+              el("div", { class: "grow", text: p.name, style: "font-weight: 600;" }),
+              el("div", { style: "font-weight: 800; opacity: .85;", text: tally[p.id] + " " + (tally[p.id] === 1 ? "voto" : "votos") })
+            )
+          )
+        );
+        resultsBox.appendChild(list);
+
+        const nextBtn = card.querySelector("#next-btn");
+        nextBtn.style.opacity = "";
+        nextBtn.style.pointerEvents = "";
+        nextBtn.className = "btn huge";
+        nextBtn.textContent = "+" + pointsAwarded + " a " + winner.name + " · siguiente";
+        nextBtn.onclick = () => {
+          state.history.push({ type: "voting", question: v.question, intensity: v.intensity, winner: winner.id, tally });
+          nextRound();
+        };
+      }
+    };
+    cycle();
+  }, 400);
+
+  return card;
+}
+
+/* ---------- CONFESSION ---------- */
+
+function screenConfessionPass() {
+  const c = state.confession;
+  const player = state.players.find(p => p.id === c.order[c.turn]);
+  return el("div", { class: "screen pass-screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "center" },
+      el("small", { text: `RONDA ${state.roundIndex} · CONFESIÓN ANÓNIMA` }),
+      avatar(player, "xl"),
+      el("h2", { text: "Pásale el móvil a " + player.name }),
+      el("p", { text: `Escribe en secreto (${c.turn + 1} de ${c.order.length}). Luego el grupo intenta adivinar quién escribió qué.` })
+    ),
+    el("button", { class: "btn huge", on: { click: () => { state.screen = "confessionWrite"; render(); } } },
+      "Soy " + player.name + ", dale")
+  );
+}
+
+function screenConfessionWrite() {
+  const c = state.confession;
+  const me = state.players.find(p => p.id === c.order[c.turn]);
+  const textarea = el("textarea", { placeholder: "Sé sincero/a. Sé breve.", maxlength: 200, autocapitalize: "sentences" });
+  setTimeout(() => textarea.focus(), 120);
+
+  const LIGHTNING_SECS = 30;
+  const countdownEl = el("div", {
+    style: "font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 800; letter-spacing: 1px;",
+    text: LIGHTNING_SECS + "s"
+  });
+  const barFill = el("div", {
+    style: "height: 100%; background: linear-gradient(90deg, #c8ff00, #ff9d3c, #ff2e9a); transition: width 1s linear; width: 100%;"
+  });
+  const lightningBar = el("div", {
+    class: "row",
+    style: "gap: 10px; align-items: center; padding: 8px 12px; background: rgba(0,0,0,.4); border-radius: 12px; margin-bottom: 8px;"
+  },
+    el("div", { style: "font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .7;", text: "RELÁMPAGO" }),
+    el("div", { class: "grow", style: "height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden;" }, barFill),
+    countdownEl
+  );
+
+  let remaining = LIGHTNING_SECS;
+  let timerInterval = null;
+  const cleanupTimer = () => { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } };
+
+  const submit = (forced) => {
+    const v = textarea.value.trim();
+    if (!v && !forced) return;
+    cleanupTimer();
+    c.entries.push({ playerId: me.id, text: v || "(se quedó en blanco)" });
+    c.turn++;
+    if (c.turn >= c.order.length) {
+      c.revealOrder = shuffled(c.entries.map((_, i) => i));
+      c.revealIdx = 0;
+      c.revealedAuthor = false;
+      state.screen = "confessionRevealPass";
+    } else {
+      state.screen = "confessionPass";
+    }
+    save(); render();
+  };
+
+  setTimeout(() => {
+    timerInterval = setInterval(() => {
+      remaining--;
+      if (state.screen !== "confessionWrite") { cleanupTimer(); return; }
+      countdownEl.textContent = remaining + "s";
+      barFill.style.width = (remaining / LIGHTNING_SECS * 100) + "%";
+      if (remaining <= 5) {
+        countdownEl.style.color = "#ff2e9a";
+        buzz(30);
+      }
+      if (remaining <= 0) {
+        cleanupTimer();
+        buzz([0, 60, 40, 80]);
+        sfx.buzz();
+        submit(true);
+      }
+    }, 1000);
+  }, 400);
+
+  return el("div", { class: "screen" },
+    topBar({ skip: () => { cleanupTimer(); skipRound(); } }),
+    progressBar(),
+    el("div", { class: "stack", style: "margin: 12px 0 12px;" },
+      el("div", { class: "question-card" },
+        el("div", { class: "label", text: "CONFESIÓN ANÓNIMA" }),
+        el("div", { class: "question-text", text: c.prompt })
+      )
+    ),
+    lightningBar,
+    el("p", { class: "hint", style: "margin: 4px 0 8px;", text: "Tú, " + me.name + " (los demás, no miréis)" }),
+    textarea,
+    el("div", { class: "spacer" }),
+    el("button", { class: "btn huge", on: { click: () => submit(false) } }, "Listo, esconder")
+  );
+}
+
+function screenConfessionRevealPass() {
+  return el("div", { class: "screen pass-screen" },
+    topBar({ skip: skipRound }),
+    el("div", { class: "center" },
+      el("small", { text: "TODO LISTO" }),
+      el("h2", { text: "Hora de la verdad" }),
+      el("p", { style: "max-width: 320px;", text: "Una persona lee en voz alta y el resto intenta adivinar quién escribió cada confesión. Luego se revela." })
+    ),
+    el("button", { class: "btn huge", on: { click: () => { state.screen = "confessionReveal"; render(); } } }, "Empezar las revelaciones")
+  );
+}
+
+function screenConfessionReveal() {
+  const c = state.confession;
+  const entryIdx = c.revealOrder[c.revealIdx];
+  const entry = c.entries[entryIdx];
+  const author = state.players.find(p => p.id === entry.playerId);
+
+  const card = el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    el("div", { class: "stack", style: "margin: 12px 0 18px;" },
+      el("small", { text: `CONFESIÓN ${c.revealIdx + 1} DE ${c.entries.length}` }),
+      el("div", { style: "font-size: 13px; opacity: .55; margin-top: 4px;", text: '"' + c.prompt + '"' })
+    ),
+    el("div", { class: "confession-card", text: '"' + entry.text + '"' }),
+    el("div", { class: "spacer" }),
+    el("div", { class: "stack" },
+      c.revealedAuthor
+        ? el("div", { class: "confession-author", style: "justify-content: center;" },
+            el("div", { style: "opacity: .6; font-size: 14px;", text: "Lo escribió" }),
+            avatar(author),
+            el("div", { style: "font-size: 22px; font-weight: 800;", text: author.name })
+          )
+        : null,
+      el("button", {
+        class: "btn huge",
+        on: { click: () => {
+          if (!c.revealedAuthor) { c.revealedAuthor = true; confetti(12); haptic.fanfare(); sfx.fanfare(); save(); render(); return; }
+          state.allConfessions.push({ text: entry.text, authorId: entry.playerId, prompt: c.prompt, intensity: c.intensity });
+          c.revealIdx++;
+          c.revealedAuthor = false;
+          if (c.revealIdx >= c.entries.length) {
+            state.history.push({ type: "confession", prompt: c.prompt, intensity: c.intensity, count: c.entries.length });
+            nextRound();
+          } else { save(); render(); }
+        } }
+      }, c.revealedAuthor ? "Siguiente confesión" : "Revelar quién lo escribió")
+    )
+  );
+  return card;
+}
+
+/* ---------- CHALLENGE ---------- */
+
+function screenChallengeIntro() {
+  const ch = state.challenge;
+  const [aId, bId] = ch.pair;
+  const a = state.players.find(p => p.id === aId);
+  const b = state.players.find(p => p.id === bId);
+  return el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "center" },
+      el("small", { text: `RONDA ${state.roundIndex} · RETO EN VIVO` }),
+      el("div", { class: "vs-screen" },
+        el("div", { class: "vs-player" }, avatar(a, "lg"), el("div", { style: "font-weight: 800; font-size: 18px;", text: a.name })),
+        el("div", { class: "vs", text: "VS" }),
+        el("div", { class: "vs-player" }, avatar(b, "lg"), el("div", { style: "font-weight: 800; font-size: 18px;", text: b.name }))
+      ),
+      el("div", { class: "question-card", style: "margin-top: 18px;" },
+        el("div", { class: "label", text: "EL RETO" }),
+        el("div", { class: "question-text", text: ch.text })
+      )
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: () => { state.screen = "challengeJudge"; render(); } } }, "¡Empezar!")
+    )
+  );
+}
+
+function screenChallengeJudge() {
+  const ch = state.challenge;
+  const [aId, bId] = ch.pair;
+  const a = state.players.find(p => p.id === aId);
+  const b = state.players.find(p => p.id === bId);
+
+  const award = (winnerId) => {
+    if (winnerId) {
+      const w = state.players.find(p => p.id === winnerId);
+      w.score += 2;
+      w.challengesWon += 1;
+      confetti(16);
+      haptic.win();
+      sfx.win();
+    }
+    state.history.push({ type: "challenge", text: ch.text, intensity: ch.intensity, winnerId });
+    setTimeout(nextRound, winnerId ? 600 : 0);
+  };
+
+  return el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    el("div", { class: "stack", style: "margin: 12px 0 18px;" },
+      el("div", { class: "question-card" },
+        el("div", { class: "label", text: "¿QUIÉN HA GANADO?" }),
+        el("div", { class: "question-text", text: ch.text })
+      )
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn cyan huge", on: { click: () => award(a.id) } }, "Gana " + a.name),
+      el("button", { class: "btn lime huge", on: { click: () => award(b.id) } }, "Gana " + b.name),
+      el("button", { class: "btn ghost", on: { click: () => award(null) } }, "Empate / saltar")
+    )
+  );
+}
+
+function screenWildcard() {
+  const w = state.wildcard;
+  return el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "center" },
+      el("div", { class: "subtitle", style: "color: #ffd23f; letter-spacing: 5px; font-size: 14px;", text: "CARTA SORPRESA" }),
+      el("div", { class: "question-card", style: "background: linear-gradient(135deg, rgba(255, 210, 63, .2) 0%, rgba(255, 107, 53, .15) 100%); border-color: rgba(255, 210, 63, .5); transform: rotate(-1deg);" },
+        el("div", { class: "label", text: "PARA TODOS" }),
+        el("div", { class: "question-text", text: w.text })
+      ),
+      el("p", { class: "hint", text: "Hacedlo y dale a siguiente" })
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn lime huge", on: { click: () => {
+        sfx.tap();
+        state.history.push({ type: "wildcard", text: w.text });
+        nextRound();
+      } } }, "Hecho, siguiente")
+    )
+  );
+}
+
+function screenChallengeGroup() {
+  const ch = state.challenge;
+  return el("div", { class: "screen" },
+    topBar({ skip: skipRound }),
+    progressBar(),
+    el("div", { class: "center" },
+      el("small", { text: `RONDA ${state.roundIndex} · RETO DEL GRUPO` }),
+      el("div", { class: "question-card", style: "margin-top: 18px;" },
+        el("div", { class: "label", text: "TODOS A LA VEZ" }),
+        el("div", { class: "question-text", text: ch.text })
+      )
+    ),
+    el("div", { class: "stack" },
+      el("button", { class: "btn huge", on: { click: () => {
+        state.history.push({ type: "challenge", text: ch.text, intensity: ch.intensity, winnerId: null });
+        nextRound();
+      } } }, "Siguiente ronda")
+    )
+  );
+}
+
+/* ---------- WRAPPED ---------- */
+
+function computePlayerTitles() {
+  const players = state.players;
+  const maxVotes = Math.max(...players.map(p => p.votesReceived));
+  const maxChallenges = Math.max(...players.map(p => p.challengesWon));
+  const maxScore = Math.max(...players.map(p => p.score));
+  const minScore = Math.min(...players.map(p => p.score));
+  const minVotes = Math.min(...players.map(p => p.votesReceived));
+
+  const miniByPlayer = {};
+  state.history.filter(h => h.type === "mini").forEach(h => {
+    miniByPlayer[h.targetId] = (miniByPlayer[h.targetId] || 0) + (h.refused ? 0 : 1);
+  });
+  const picanteByPlayer = {};
+  state.allConfessions.filter(c => c.intensity === "picante").forEach(c => {
+    picanteByPlayer[c.authorId] = (picanteByPlayer[c.authorId] || 0) + 1;
+  });
+
+  const titlePool = {
+    mvp:        ["MVP de la noche", "La leyenda", "Rey/reina indiscutible"],
+    voted:      ["Personaje principal", "Sospechos@ habitual", "Lo más cuestionable", "Estrella del cotilleo"],
+    challenger: ["Sangre fría", "Maestro de retos", "Imparable", "Pulso de hielo"],
+    brave:      ["Sin miedo", "El/la valiente", "Pecho lobo"],
+    loud:       ["Boca floja", "Quien más confesó", "Boca de oro turbio"],
+    invisible:  ["El fantasma", "Inadvertid@", "Misión cumplida en silencio"],
+    spectator:  ["El/la analista", "Espectador profesional", "El observador silencioso"],
+    average:    ["El equilibrado", "Sin sorpresas", "Termino medio", "Cordura del grupo"]
+  };
+
+  const taken = new Set();
+  const pickTitle = (cat) => {
+    const opts = titlePool[cat].filter(t => !taken.has(t));
+    const t = pick(opts.length ? opts : titlePool[cat]);
+    taken.add(t);
+    return t;
+  };
+
+  const sorted = [...players].sort((a, b) => b.score - a.score);
+  const titles = {};
+  sorted.forEach((p, idx) => {
+    if (idx === 0 && p.score > 0) { titles[p.id] = pickTitle("mvp"); return; }
+    if (p.votesReceived === maxVotes && maxVotes > 1) { titles[p.id] = pickTitle("voted"); return; }
+    if (p.challengesWon === maxChallenges && maxChallenges > 0) { titles[p.id] = pickTitle("challenger"); return; }
+    if ((miniByPlayer[p.id] || 0) >= 1) { titles[p.id] = pickTitle("brave"); return; }
+    if ((picanteByPlayer[p.id] || 0) >= 2) { titles[p.id] = pickTitle("loud"); return; }
+    if (p.votesReceived === minVotes && minVotes === 0 && players.length > 3) { titles[p.id] = pickTitle("invisible"); return; }
+    if (p.score === minScore && minScore < maxScore) { titles[p.id] = pickTitle("spectator"); return; }
+    titles[p.id] = pickTitle("average");
+  });
+  return titles;
+}
+
+async function generateWrappedImage(featuredConfession, playerTitles, stats) {
+  const W = 1080, H = 1920;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0a0014");
+  bg.addColorStop(0.5, "#1a0033");
+  bg.addColorStop(1, "#2a0052");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const bokehColors = ["rgba(255,46,154,.32)", "rgba(0,232,255,.24)", "rgba(255,210,63,.24)", "rgba(168,85,247,.22)", "rgba(255,107,53,.24)"];
+  for (let i = 0; i < 30; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 30 + Math.random() * 110;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, pick(bokehColors));
+    g.addColorStop(1, "transparent");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.font = "600 30px -apple-system, Segoe UI, sans-serif";
+  ctx.fillText("RESUMEN DE LA NOCHE", W / 2, 140);
+
+  const titleGrad = ctx.createLinearGradient(W * 0.1, 220, W * 0.9, 320);
+  titleGrad.addColorStop(0, "#ff2e9a");
+  titleGrad.addColorStop(0.5, "#ff6b35");
+  titleGrad.addColorStop(1, "#ffd23f");
+  ctx.fillStyle = titleGrad;
+  ctx.font = "900 96px -apple-system, Segoe UI, sans-serif";
+  ctx.fillText("CONFESIONARIO", W / 2, 280);
+
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.font = "600 28px -apple-system, sans-serif";
+  ctx.fillText(state.players.length + " jugadores · " + state.durationMin + " min · " + state.history.length + " rondas", W / 2, 340);
+
+  let y = 440;
+  const drawStat = (label, value, color) => {
+    ctx.fillStyle = "rgba(0,0,0,.4)";
+    roundRect(ctx, 80, y, W - 160, 140, 24);
+    ctx.fill();
+    ctx.textAlign = "left";
+    ctx.fillStyle = color || "rgba(255,255,255,.55)";
+    ctx.font = "700 22px -apple-system, sans-serif";
+    ctx.fillText(label.toUpperCase(), 110, y + 44);
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 38px -apple-system, sans-serif";
+    ctx.fillText(value, 110, y + 100);
+    y += 162;
+  };
+  ctx.textAlign = "left";
+
+  for (const s of stats.slice(0, 3)) {
+    drawStat(s.lbl, s.val, "#ff8fc2");
+  }
+
+  if (featuredConfession) {
+    const author = state.players.find(p => p.id === featuredConfession.authorId);
+    ctx.fillStyle = "rgba(255,46,154,.12)";
+    roundRect(ctx, 80, y, W - 160, 240, 24);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,46,154,.9)";
+    ctx.fillRect(80, y, 6, 240);
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.font = "700 22px -apple-system, sans-serif";
+    ctx.fillText("CONFESIÓN DESTACADA", 110, y + 44);
+    ctx.fillStyle = "#fff";
+    ctx.font = "italic 600 30px -apple-system, sans-serif";
+    wrapText(ctx, '"' + featuredConfession.text + '"', 110, y + 90, W - 220, 38);
+    ctx.font = "700 24px -apple-system, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,.7)";
+    ctx.fillText("— " + (author ? author.name : "anónimo"), 110, y + 220);
+    y += 270;
+  }
+
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.font = "700 24px -apple-system, sans-serif";
+  ctx.fillText("CLASIFICACIÓN", 100, y + 36);
+  y += 80;
+
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  for (let i = 0; i < sorted.length && y < H - 130; i++) {
+    const p = sorted[i];
+    const rowH = 80;
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    roundRect(ctx, 80, y, W - 160, rowH, 18);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255,255,255,.4)";
+    ctx.font = "900 30px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("#" + (i + 1), 130, y + 50);
+
+    const emoji = p.emoji || "";
+    ctx.font = "44px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(emoji, 200, y + 56);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 30px -apple-system, sans-serif";
+    ctx.fillText(p.name, 250, y + 38);
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.font = "600 22px -apple-system, sans-serif";
+    ctx.fillText(playerTitles[p.id] || "", 250, y + 65);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ff8fc2";
+    ctx.font = "900 36px -apple-system, sans-serif";
+    ctx.fillText(p.score + " pts", W - 110, y + 56);
+    ctx.textAlign = "left";
+
+    y += rowH + 14;
+  }
+
+  ctx.fillStyle = "rgba(255,255,255,.35)";
+  ctx.textAlign = "center";
+  ctx.font = "600 24px -apple-system, sans-serif";
+  ctx.fillText("Generado en Confesionario", W / 2, H - 60);
+
+  return new Promise(res => canvas.toBlob(res, "image/png", 0.92));
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function wrapText(ctx, text, x, y, maxW, lineH, maxLines = 4) {
+  const words = text.split(" ");
+  let line = "";
+  let lines = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line + words[i] + " ";
+    if (ctx.measureText(test).width > maxW && line.length > 0) {
+      ctx.fillText(line.trim(), x, y);
+      line = words[i] + " ";
+      y += lineH;
+      lines++;
+      if (lines >= maxLines - 1) {
+        let last = line;
+        for (let j = i + 1; j < words.length; j++) last += words[j] + " ";
+        if (ctx.measureText(last).width > maxW) {
+          while (ctx.measureText(last + "...").width > maxW && last.length > 5) last = last.slice(0, -1);
+          last = last.trim() + "...";
+        }
+        ctx.fillText(last.trim(), x, y);
+        return;
+      }
+    } else {
+      line = test;
+    }
+  }
+  ctx.fillText(line.trim(), x, y);
+}
+
+function screenWrapped() {
+  const mostVoted = [...state.players].sort((a, b) => b.votesReceived - a.votesReceived)[0];
+  const mostChallenges = [...state.players].sort((a, b) => b.challengesWon - a.challengesWon)[0];
+  const topScorer = [...state.players].sort((a, b) => b.score - a.score)[0];
+  const totalRounds = state.history.length;
+  const totalConfessions = state.allConfessions.length;
+  const picanteConfessions = state.allConfessions.filter(c => c.intensity === "picante");
+  const featuredConfession = picanteConfessions.length ? pick(picanteConfessions) : (state.allConfessions[0] || null);
+  const playerTitles = computePlayerTitles();
+
+  const stats = [
+    mostVoted && mostVoted.votesReceived > 0 && { lbl: "El más votado", val: mostVoted.name + " · " + mostVoted.votesReceived + " votos" },
+    mostChallenges && mostChallenges.challengesWon > 0 && { lbl: "Campeón de retos", val: mostChallenges.name + " · " + mostChallenges.challengesWon + " gana" + (mostChallenges.challengesWon === 1 ? "" : "s") },
+    topScorer && { lbl: "MVP de la noche", val: topScorer.name + " · " + topScorer.score + " pts" },
+    { lbl: "Rondas jugadas", val: totalRounds + "" },
+    totalConfessions > 0 && { lbl: "Confesiones", val: totalConfessions + (picanteConfessions.length ? " (" + picanteConfessions.length + " picantes)" : "") }
+  ].filter(Boolean);
+
+  setTimeout(() => { confetti(60); haptic.end(); }, 200);
+
+  const buildSummary = () => {
+    let s = "RESUMEN DEL CONFESIONARIO\n\n";
+    s += "Duración: " + state.durationMin + " min · " + state.players.length + " jugadores\n\n";
+    for (const st of stats) s += "• " + st.lbl + ": " + st.val + "\n";
+    if (featuredConfession) {
+      const author = state.players.find(p => p.id === featuredConfession.authorId);
+      s += "\nConfesión destacada:\n\"" + featuredConfession.text + "\"\n— " + (author ? author.name : "anónimo");
+    }
+    s += "\n\nClasificación final:\n";
+    [...state.players].sort((a, b) => b.score - a.score).forEach((p, i) => {
+      s += (i + 1) + ". " + p.name + " (" + (playerTitles[p.id] || "") + ") — " + p.score + " pts\n";
+    });
+    return s;
+  };
+
+  const shareBtn = el("button", { class: "btn cyan huge", on: { click: async () => {
+    shareBtn.textContent = "Generando imagen...";
+    shareBtn.disabled = true;
+    try {
+      const blob = await generateWrappedImage(featuredConfession, playerTitles, stats);
+      const file = new File([blob], "confesionario-resumen.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Confesionario", text: buildSummary() });
+        shareBtn.textContent = "Compartir resumen";
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "confesionario-resumen.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        shareBtn.textContent = "Imagen descargada";
+        setTimeout(() => { shareBtn.textContent = "Compartir resumen"; }, 2200);
+      }
+    } catch (e) {
+      try {
+        await navigator.clipboard.writeText(buildSummary());
+        shareBtn.textContent = "Texto copiado al portapapeles";
+        setTimeout(() => { shareBtn.textContent = "Compartir resumen"; }, 2200);
+      } catch (e2) {
+        shareBtn.textContent = "Error al compartir";
+      }
+    }
+    shareBtn.disabled = false;
+  } } }, "Compartir resumen");
+
+  return el("div", { class: "screen" },
+    el("div", { class: "stack", style: "margin-bottom: 18px;" },
+      el("small", { text: "FIN DE LA NOCHE" }),
+      el("h1", { class: "title-confesionario", style: "font-size: 48px;", text: "RESUMEN" })
+    ),
+    el("div", { class: "stack" },
+      ...stats.map((s, i) => {
+        const node = el("div", { class: "wrapped-stat" },
+          el("div", { class: "lbl", text: s.lbl }),
+          el("div", { class: "val", text: s.val })
+        );
+        node.style.animationDelay = (i * .08) + "s";
+        return node;
+      }),
+      featuredConfession && (() => {
+        const author = state.players.find(p => p.id === featuredConfession.authorId);
+        const node = el("div", { class: "wrapped-stat" },
+          el("div", { class: "lbl", text: "Confesión destacada" }),
+          el("div", { style: "font-style: italic; font-size: 18px; line-height: 1.4; margin: 6px 0 10px;", text: '"' + featuredConfession.text + '"' }),
+          el("div", { class: "row", style: "gap: 8px;" },
+            avatar(author),
+            el("div", { style: "font-weight: 700;", text: author.name })
+          )
+        );
+        node.style.animationDelay = (stats.length * .08) + "s";
+        return node;
+      })()
+    ),
+    el("div", { class: "stack", style: "margin-top: 22px;" },
+      el("small", { text: "QUIÉN ES QUIÉN ESTA NOCHE" }),
+      ...[...state.players].sort((a, b) => b.score - a.score).map((p, i) => {
+        const node = el("div", { class: "row", style: "background: rgba(0,0,0,.3); padding: 12px 14px; border-radius: 14px; gap: 12px; align-items: center;" },
+          el("div", { style: "font-weight: 900; font-size: 22px; opacity: .35; min-width: 30px;", text: "#" + (i + 1) }),
+          avatar(p),
+          el("div", { class: "grow", style: "min-width: 0;" },
+            el("div", { style: "font-weight: 800; font-size: 17px;", text: p.name }),
+            el("div", { style: "font-size: 13px; opacity: .65; margin-top: 2px;", text: playerTitles[p.id] || "" })
+          ),
+          el("div", { style: "font-weight: 900; font-size: 20px; color: #ff8fc2;", text: p.score + " pts" })
+        );
+        node.style.animation = `slideUp .45s ease ${0.05 * i + 0.2}s backwards`;
+        return node;
+      })
+    ),
+    el("div", { class: "stack", style: "margin-top: 22px;" },
+      shareBtn,
+      el("button", { class: "btn lime", on: { click: () => {
+        sfx.tap();
+        clearSaved();
+        startGame();
+      } } }, "Otra ronda con los mismos"),
+      el("button", { class: "btn ghost", on: { click: () => {
+        sfx.click();
+        clearSaved();
+        state.screen = "splash";
+        state.players = [];
+        state.bachelorPack = false;
+        render();
+      } } }, "Empezar de cero")
+    )
+  );
+}
+
+/* ---------- RESUME ---------- */
+
+function resumeGame() {
+  const saved = loadSaved();
+  if (!saved) return;
+  Object.assign(state, saved);
+  if (state.endTime < Date.now()) state.endTime = Date.now() + 60 * 1000;
+  render();
+}
+
+/* ============================== RENDER ============================== */
+
+function render() {
+  document.querySelectorAll(".overlay").forEach(o => o.remove());
+  document.body.classList.remove("intensity-suave", "intensity-medio", "intensity-picante");
+  if (state.intensity) document.body.classList.add("intensity-" + state.intensity);
+  $app.innerHTML = "";
+  let screen;
+  switch (state.screen) {
+    case "onboarding": screen = screenOnboarding(); break;
+    case "splash": screen = screenSplash(); break;
+    case "setup": screen = screenSetup(); break;
+    case "duration": screen = screenDuration(); break;
+    case "mode": screen = screenMode(); break;
+    case "adultWarning": screen = screenAdultWarning(); break;
+    case "drinking": screen = screenAskDrinking(); break;
+    case "rules": screen = screenRules(); break;
+    case "intro": screen = screenIntro(); break;
+    case "votePass": screen = screenVotePass(); break;
+    case "voteVote": screen = screenVoteVote(); break;
+    case "voteReveal": screen = screenVoteReveal(); break;
+    case "confessionPass": screen = screenConfessionPass(); break;
+    case "confessionWrite": screen = screenConfessionWrite(); break;
+    case "confessionRevealPass": screen = screenConfessionRevealPass(); break;
+    case "confessionReveal": screen = screenConfessionReveal(); break;
+    case "challengeIntro": screen = screenChallengeIntro(); break;
+    case "challengeJudge": screen = screenChallengeJudge(); break;
+    case "challengeGroup": screen = screenChallengeGroup(); break;
+    case "wildcard": screen = screenWildcard(); break;
+    case "miniIntro": screen = screenMiniIntro(); break;
+    case "miniChallenge": screen = screenMiniChallenge(); break;
+    case "wrapped": screen = screenWrapped(); break;
+    default: screen = screenSplash();
+  }
+  if (screen) $app.appendChild(screen);
+  renderOverlay();
+}
+
+/* ============================== INIT ============================== */
+
+loadPrefs();
+state.vibration = prefs.vibration;
+state.sound = prefs.sound;
+if (!prefs.hasOnboarded) state.screen = "onboarding";
+
+setInterval(() => {
+  if (["voteVote", "votePass", "confessionPass", "confessionWrite", "confessionRevealPass", "confessionReveal", "challengeIntro", "challengeJudge", "challengeGroup", "wildcard", "miniIntro", "miniChallenge", "intro"].includes(state.screen)) {
+    const chips = document.querySelectorAll(".timer-chip");
+    const ms = timeLeftMs();
+    chips.forEach(c => {
+      c.textContent = fmtTime(ms);
+      if (ms < 60000) c.classList.add("warn"); else c.classList.remove("warn");
+    });
+    if (ms <= 0 && state.screen !== "wrapped") {
+      state.screen = "wrapped";
+      render();
+    }
+  }
+}, 1000);
+
+render();
+</script>
+</body>
+</html>
